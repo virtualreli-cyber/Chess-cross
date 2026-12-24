@@ -14,6 +14,7 @@ export interface Progress {
   lineState: Record<string, LineState>;
   myOpenings: string[];
   settings: { sound: boolean; engineAuto: boolean; engineNodes: number };
+  resume?: any; // ejercicio a medias, guardado automáticamente
 }
 const KEY = 'chess-cross-progress-v1';
 const blank = (): Progress => ({
@@ -23,7 +24,7 @@ const blank = (): Progress => ({
 });
 export let progress: Progress = load();
 function load(): Progress {
-  try { const raw = localStorage.getItem(KEY); if (raw) { const p = { ...blank(), ...JSON.parse(raw) }; p.lineState ??= {}; p.myOpenings ??= []; p.settings = { ...blank().settings, ...(p.settings ?? {}) }; return p; } } catch { /* corrupto: empezar de cero */ }
+  try { const raw = localStorage.getItem(KEY); if (raw) { const p = { ...blank(), ...JSON.parse(raw) }; p.lineState ??= {}; p.myOpenings ??= []; p.resume ??= null; p.settings = { ...blank().settings, ...(p.settings ?? {}) }; return p; } } catch { /* corrupto: empezar de cero */ }
   return blank();
 }
 export function save() { localStorage.setItem(KEY, JSON.stringify(progress)); }
@@ -86,3 +87,6 @@ export function toggleMyOpening(id: string): boolean {
   if (i >= 0) progress.myOpenings.splice(i, 1); else progress.myOpenings.push(id);
   save(); return progress.myOpenings.includes(id);
 }
+
+export function saveResume(r: any) { progress.resume = r; save(); }
+export function clearResume() { if (progress.resume) { progress.resume = null; save(); } }

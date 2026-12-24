@@ -1,6 +1,10 @@
 // Smoke test: ejecuta el bundle real de dist/ en jsdom y simula toques.
 import { JSDOM } from 'jsdom';
 import { readFileSync, readdirSync } from 'node:fs';
+import { Chess } from 'chess.js';
+const DATA = JSON.parse(readFileSync(new URL('../src/data.json', import.meta.url), 'utf8'));
+const itMain = DATA.courses[0].sections.flatMap(x=>x.lines).find(l=>l.id==='it-main');
+const userMoves = (()=>{ const g=new Chess(); const out=[]; itMain.moves.forEach((san,i)=>{ const mv=g.move(san); if(i%2===0) out.push([mv.from,mv.to]); }); return out; })();
 
 const jsFile = readdirSync(new URL('../dist/assets/', import.meta.url)).find(f => f.endsWith('.js'));
 const bundle = readFileSync(new URL(`../dist/assets/${jsFile}`, import.meta.url), 'utf8');
@@ -43,7 +47,8 @@ check('Lección inmersiva: tablero grande, progreso fino, evaluación, sin nav n
   !doc.body.textContent.includes('Aprender guiado') && !doc.body.textContent.includes('La jugada es') &&
   !doc.querySelector('[data-action="guided-next"]') && !!doc.querySelector('.arrows') &&
   !!doc.querySelector('.lesson-board') && !!doc.querySelector('.lesson-progress') &&
-  doc.body.textContent.includes('Evaluación') && !doc.querySelector('nav.bottom') && !!doc.querySelector('.lupa') && doc.body.textContent.includes('🔥'));
+  doc.body.textContent.includes('Evaluación') && !doc.querySelector('nav.bottom') && !!doc.querySelector('.actionbar') && !!doc.querySelector('[data-action="explore"]') && doc.body.textContent.includes('🔥'));
+check('Guardado automático del ejercicio a medias', !!JSON.parse(window.localStorage.getItem('chess-cross-progress-v1')).resume);
 click(doc.querySelector('[data-square="d2"]'));
 click(doc.querySelector('[data-square="d4"]'));
 await sleep(300);
@@ -58,27 +63,20 @@ check('Movimiento sin parpadeo: una sola pieza, sin clon ni ocultación',
   e4imgs.length === 1 && !doc.querySelector('.anim-piece') &&
   e4imgs[0].style.visibility !== 'hidden' && doc.querySelectorAll('#board img.piece-img').length === 32);
 check('Resaltado salida/llegada del rival (e7→e5)', doc.querySelector('.sq.last-from')?.dataset.sq === 'e7' && doc.querySelector('.sq.last-to')?.dataset.sq === 'e5');
-// Tramo 1: Nf3, Bc4, c3 -> repetir tramo sin flecha
-await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
+// Tramos de 4: aprender -> repetir acumulado, hasta la línea completa (15 jugadas)
+const playRange = async (from, to) => { for (let i = from; i < to; i++) await play(userMoves[i][0], userMoves[i][1]); };
+await playRange(1, 4);
 check('Tras el tramo, repetición sin flecha con su frase', !doc.querySelector('.arrows') && doc.body.textContent.includes('Juega la jugada que aprendiste'));
-await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
-// Tramo 2 guiado y repetición acumulada
+await playRange(0, 4);
 check('Segundo tramo con flecha', !!doc.querySelector('.arrows'));
-await play('d2', 'd3'); await play('c4', 'b3'); await play('e1', 'g1'); await play('f1', 'e1');
-await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
-await play('d2', 'd3'); await play('c4', 'b3'); await play('e1', 'g1'); await play('f1', 'e1');
-// Tramo 3 guiado y repetición completa
-await play('h2', 'h3'); await play('b1', 'd2'); await play('d2', 'f1'); await play('e4', 'd5');
-await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
-await play('d2', 'd3'); await play('c4', 'b3'); await play('e1', 'g1'); await play('f1', 'e1');
-await play('h2', 'h3'); await play('b1', 'd2'); await play('d2', 'f1'); await play('e4', 'd5');
+await playRange(4, 8); await playRange(0, 8);
+await playRange(8, 12); await playRange(0, 12);
+await playRange(12, 15); await playRange(0, 15);
 check('Última vez con contadores POR HACER/ERROR/DUDA/CORRECTO',
   doc.body.textContent.includes('¡Última vez!') && doc.body.textContent.includes('POR HACER') &&
   doc.body.textContent.includes('ERROR') && doc.body.textContent.includes('DUDA') &&
   doc.body.textContent.includes('CORRECTO') && !!doc.querySelector('.counters'));
-await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
-await play('d2', 'd3'); await play('c4', 'b3'); await play('e1', 'g1'); await play('f1', 'e1');
-await play('h2', 'h3'); await play('b1', 'd2'); await play('d2', 'f1'); await play('e4', 'd5');
+await playRange(0, 15);
 check('¡Buen trabajo! con estrellas, contadores y ofrece practicar',
   doc.body.textContent.includes('¡Buen trabajo!') && !!doc.querySelector('.stars') &&
   !!doc.querySelector('.counters') && doc.body.textContent.includes('Practicarla ahora'));
@@ -111,9 +109,7 @@ click(doc.querySelector('[data-square="f3"]'));
 await sleep(700);
 check('Tras repetir, la línea avanza', doc.querySelector('.sq.last-to')?.dataset.sq === 'c6');
 // Completar la práctica: al final, repaso de la jugada difícil
-await play('f1', 'c4'); await play('c2', 'c3'); await play('d2', 'd3'); await play('c4', 'b3');
-await play('e1', 'g1'); await play('f1', 'e1'); await play('h2', 'h3'); await play('b1', 'd2');
-await play('d2', 'f1'); await play('e4', 'd5');
+await playRange(2, 15);
 check('Jugadas difíciles: Error anterior con contadores',
   doc.body.textContent.includes('Error anterior') && !!doc.querySelector('.counters') &&
   doc.body.textContent.includes('POR HACER'));
@@ -127,6 +123,8 @@ check('Camino con nodos, anillo de dominio x/10 y botones de dominio/nuevas lín
   !!doc.querySelector('.path .node') && !!doc.querySelector('.mastery') &&
   doc.body.textContent.includes('/10') && doc.body.textContent.includes('Mejora tu dominio') &&
   doc.body.textContent.includes('Aprende nuevas líneas'));
+click(doc.querySelector('[data-action="mastery"]'));
+check('Dominio: desglose discreto al tocar el anillo', doc.body.textContent.includes('etapa') && doc.body.textContent.includes('limpias'));
 click(doc.querySelector('[data-action="my-toggle"]'));
 saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
 check('Mis aperturas guarda la Italiana', (saved.myOpenings ?? []).includes('italiana'));
@@ -176,7 +174,7 @@ check('6 finales listados', doc.querySelectorAll('.card.opening').length === 6);
 click(doc.querySelector('[data-tab="mas"]'));
 check('Más: stats, importación Lichess real y exportar',
   doc.body.textContent.includes('Posiciones donde más fallas') &&
-  doc.body.textContent.includes('Importar y analizar mis partidas') &&
+  doc.body.textContent.includes('Importar todas y analizar') &&
   !!doc.querySelector('[data-action="lichess-import"]') &&
   doc.body.textContent.includes('Exportar progreso'));
 

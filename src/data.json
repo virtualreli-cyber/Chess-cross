@@ -457,7 +457,13 @@
         "Nf1",
         "d5",
         "exd5",
-        "Nxd5"
+        "Nxd5",
+        "Ng3",
+        "Be6",
+        "d4",
+        "exd4",
+        "Nxd4",
+        "Nxd4"
        ],
        "notes": {
         "4": "Ac4 apunta a f7, el punto débil junto al rey. No es un ataque inmediato: es presión permanente que obliga a las negras a vigilar esa diagonal.",
@@ -466,7 +472,9 @@
         "12": "d3 es el Pianissimo: no abrir el centro hasta completar el desarrollo. La ruptura d4 se prepara, no se improvisa.",
         "18": "h3 evita ...Ag4, que clavaría el caballo y pelearía por d4. Detalle de club: quitar recursos antes de maniobrar.",
         "20": "Cbd2-f1-g3: el caballo va a g3 para apoyar f5/e4 y mirar h5. Maniobra lenta, plan claro.",
-        "24": "...d5 es la ruptura liberadora negra. Cambiar abre líneas para tus piezas mejor colocadas; el final resultante te favorece por el peón e5 aislado de objetivos y tu rey seguro."
+        "24": "...d5 es la ruptura liberadora negra. Cambiar abre líneas para tus piezas mejor colocadas; el final resultante te favorece por el peón e5 aislado de objetivos y tu rey seguro.",
+        "26": "d4 por fin: la ruptura llega con el caballo en g3 y la torre en e1. Si las negras no capturan, dxe5 o d5 te da el centro; si capturan, recapturas con pieza y la columna e queda abierta.",
+        "28": "Cxd4 centraliza y ataca c6 y e6. Tras ...Cxd4, cxd4 te deja el peón central y la pareja de alfiles contra el alfil pasivo de a7: ese es el medio juego que buscabas."
        },
        "alternatives": {
         "6": [
@@ -559,6 +567,21 @@
            "Re1"
           ]
          }
+        ],
+        "24": [
+         {
+          "san": "c4",
+          "quality": "buena",
+          "cp": -40,
+          "why": "c4 gana un tiempo sobre el caballo de d5 y prepara d4 con el centro ya tensionado; es igual de jugable que Cg3 directo.",
+          "continuation": [
+           "Nf6",
+           "Ng3",
+           "Be6",
+           "d4",
+           "exd4"
+          ]
+         }
         ]
        }
       },
@@ -586,12 +609,23 @@
         "Ba7",
         "Nd5",
         "g5",
-        "Bg3"
+        "Bg3",
+        "Nh5",
+        "O-O",
+        "Nxg3",
+        "hxg3",
+        "O-O",
+        "c3",
+        "Be6",
+        "d4",
+        "exd4"
        ],
        "notes": {
         "8": "Cc3 presiona d5 y e4. Si las negras juegan ...d6, la posición es maniobra: busca Cd5, casilla central que ataca f6 y c7.",
         "16": "Cd5 es la idea estratégica: un caballo en d5 obliga a ...Cxd5 o a debilitarse con ...g5. Debilidad creada: f6 y el rey negro sin refugio tranquilo.",
-        "18": "Tras ...g5 el rey negro ha creado agujeros en f5/h5. No fuerces mate: recoloca, juega c3-d4 y esos peones avanzados serán objetivos en el final."
+        "18": "Tras ...g5 el rey negro ha creado agujeros en f5/h5. No fuerces mate: recoloca, juega c3-d4 y esos peones avanzados serán objetivos en el final.",
+        "24": "c3 prepara d4 y da aire al alfil de c4. Con el peón de g5 y el de h6 avanzados, abrir el centro expone al rey negro más que al tuyo.",
+        "26": "d4 abre el centro contra un enroque debilitado por ...g5 y ...h6. Si las negras cierran o capturan, tus piezas quedan mejor colocadas y sus peones avanzados serán objetivos."
        },
        "alternatives": {
         "6": [
@@ -618,6 +652,19 @@
            "d5",
            "exd5",
            "Nxd5"
+          ]
+         }
+        ],
+        "20": [
+         {
+          "san": "h4",
+          "quality": "buena",
+          "cp": 120,
+          "why": "h4 ataca el peón de g5 y al caballo de h5 a la vez; si capturan, tu alfil recaptura en h4 y su enroque queda abierto.",
+          "continuation": [
+           "gxh4",
+           "Bxh4",
+           "Nf6"
           ]
          }
         ]
@@ -649,12 +696,39 @@
         "d5",
         "Bd3",
         "O-O",
-        "Re1"
+        "Re1",
+        "f5",
+        "Ng5",
+        "h6",
+        "Nxe4",
+        "fxe4",
+        "c4",
+        "dxc4",
+        "Bxc4+",
+        "Kh8"
        ],
        "notes": {
         "8": "c3 prepara d4: si las negras no rompen, el centro blanco manda.",
         "10": "d4 abre el centro con ventaja de desarrollo; el jaque ...Ab4+ no asusta porque Cc3 y O-O ganan tiempos.",
-        "16": "O-O pone el rey a salvo y amenaza Te1 contra el caballo de e4: la iniciativa vale más que el peón."
+        "16": "O-O pone el rey a salvo y amenaza Te1 contra el caballo de e4: la iniciativa vale más que el peón.",
+        "22": "Cg5 ataca f7 y h7 y obliga a ...h6, creando otra debilidad junto al rey. No es un sacrificio: es ganar tiempos mientras el caballo de e4 sigue siendo objetivo.",
+        "28": "Ac4+ recupera la diagonal sobre f7 con jaque y obliga al rey a h8. Tu ventaja es de actividad: peón de d4, alfil en c4 y torre en e1 contra el peón negro de e4, que caerá o quedará fijado."
+       },
+       "alternatives": {
+        "22": [
+         {
+          "san": "Bxe4",
+          "quality": "imprecisión",
+          "cp": -180,
+          "why": "Cambiar tu alfil bueno por el caballo deja un peón negro en e4 como cuña y suelta la presión sobre f7; Cg5 mantiene la iniciativa sin ceder nada.",
+          "continuation": [
+           "fxe4",
+           "Ng5",
+           "h6",
+           "Nxe4"
+          ]
+         }
+        ]
        }
       },
       {
@@ -682,11 +756,38 @@
         "Nbd2",
         "h6",
         "Nf1",
-        "Re8"
+        "Re8",
+        "Ng3",
+        "Be6",
+        "d4",
+        "exd4",
+        "cxd4",
+        "d5",
+        "e5",
+        "Ne4"
        ],
        "notes": {
         "6": "a4 frena ...b5 y prepara b4 ganando espacio en el flanco de dama.",
-        "12": "c3 y d3: estructura Pianissimo, el centro se abre cuando tus torres y caballos estén listos."
+        "12": "c3 y d3: estructura Pianissimo, el centro se abre cuando tus torres y caballos estén listos.",
+        "24": "cxd4 mantiene el centro con peón en d4 y abre la diagonal del alfil de c1. El peón de a4 sigue fijando su flanco de dama mientras el juego se decide en el centro.",
+        "26": "e5 gana espacio, echa al caballo de f6 y abre la diagonal del alfil de c4. Si las negras bloquean con ...Ce4, f3 lo echará ganando tiempos y tu centro avanzará."
+       },
+       "alternatives": {
+        "20": [
+         {
+          "san": "d4",
+          "quality": "buena",
+          "cp": -20,
+          "why": "Romper ya con d4 es jugable porque c3 lo apoya, aunque el caballo de f1 aún no ha llegado a g3 para sostener el centro abierto.",
+          "continuation": [
+           "exd4",
+           "cxd4",
+           "d5",
+           "e5",
+           "Ne4"
+          ]
+         }
+        ]
        }
       }
      ]
@@ -722,13 +823,22 @@
         "Nf6",
         "e5",
         "dxe5",
-        "Ba3"
+        "Ba3",
+        "Bxd4",
+        "Nxd4",
+        "exd4",
+        "Qh5",
+        "g6",
+        "Qh4",
+        "Be6"
        ],
        "notes": {
         "8": "b4 gana un tiempo sobre el alfil y prepara c3-d4 con centro enorme. El peón es el precio; la compensación es desarrollo y líneas.",
         "12": "d4 abre el centro mientras el rey negro sigue en e8. Regla práctica: rey en el centro, abre líneas aunque cueste material.",
         "20": "e5 rompe el centro y abre la diagonal del alfil de c4. Plan: Da4+, Tad1 y presión sobre f7. Final a evitar: cambiar damas y quedarte con peón de menos sin ataque.",
-        "22": "Aa3 impide el enroque corto negro. Esa es la debilidad real: el rey se queda en el centro y cada jaque gana tiempo."
+        "22": "Aa3 impide el enroque corto negro. Esa es la debilidad real: el rey se queda en el centro y cada jaque gana tiempo.",
+        "24": "Dh5 ataca f7 y e5 a la vez y obliga a ...g6, debilitando las casillas oscuras del enroque negro. En el Evans cada jaque y cada amenaza debe ganar un tiempo: el peón de menos solo se justifica con iniciativa.",
+        "26": "Dh4 mantiene la presión sobre h7 y la diagonal h4-e7 sin soltar la iniciativa. Si las negras se defienden con ...Ae6, Te1 y Axe6 abrirán líneas contra su rey aún en e8."
        },
        "alternatives": {
         "6": [
@@ -755,6 +865,21 @@
            "d5",
            "exd5",
            "Nxd5"
+          ]
+         }
+        ],
+        "24": [
+         {
+          "san": "Re1+",
+          "quality": "buena",
+          "cp": 0,
+          "why": "Te1+ aprovecha la columna e abierta contra el rey de e8 y obliga a bloquear con ...Ae6, tras lo que Axe6 y Dh5+ mantienen la iniciativa.",
+          "continuation": [
+           "Be6",
+           "Bxe6",
+           "fxe6",
+           "Qh5+",
+           "g6"
           ]
          }
         ]
@@ -786,12 +911,21 @@
         "e4",
         "Ne5",
         "Bd6",
-        "d4"
+        "d4",
+        "exd3",
+        "Bxd3",
+        "Nb7",
+        "O-O",
+        "O-O",
+        "c4",
+        "c5"
        ],
        "notes": {
         "10": "Cg5 ataca f7. No es un truco de principiante si conoces la respuesta: las negras deben jugar ...d5 y tú debes saber qué final queda.",
         "14": "...Ca5 ataca tu alfil y es la defensa seria. Ab5+ gana tiempo y obliga a ...c6, debilitando el flanco de dama negro.",
-        "20": "Tras ...e4 el peón avanzado es fuerza y debilidad: ataca f3, pero si lo fijas con d4 se convierte en objetivo. Piensa ya en el final: peones negros doblados en c y rey expuesto."
+        "20": "Tras ...e4 el peón avanzado es fuerza y debilidad: ataca f3, pero si lo fijas con d4 se convierte en objetivo. Piensa ya en el final: peones negros doblados en c y rey expuesto.",
+        "22": "Axd3 recaptura al paso y coloca el alfil en la diagonal b1-h7, mirando al enroque futuro negro. Tu ventaja ya es estructural: peones negros doblados en c y caballo lejos en a5.",
+        "26": "c4 ataca d5 y prepara Cc3 y presión sobre c6. Si las negras responden ...c5, el centro se fija y tu caballo de e5 y tu mejor estructura mandan en el medio juego."
        },
        "alternatives": {
         "6": [
@@ -815,6 +949,21 @@
            "Nbd2",
            "Re8",
            "Nf1"
+          ]
+         }
+        ],
+        "22": [
+         {
+          "san": "Qxd3",
+          "quality": "buena",
+          "cp": 120,
+          "why": "Dxd3 recaptura mirando h7 y centraliza la dama; es buena, aunque el alfil en d3 conserva mejor la pareja de alfiles para el final.",
+          "continuation": [
+           "Nb7",
+           "O-O",
+           "O-O",
+           "c4",
+           "c5"
           ]
          }
         ]
@@ -864,13 +1013,21 @@
         "Bf4",
         "Ngf6",
         "O-O-O",
-        "Be7"
+        "Be7",
+        "Kb1",
+        "O-O",
+        "Rhe1",
+        "c5",
+        "dxc5",
+        "Nxc5"
        ],
        "notes": {
         "7": "...Af5 es la seña de la Caro-Kann: el alfil sale antes de cerrar con ...e6. En la Francesa ese alfil es el problema; aquí es tu mejor pieza.",
         "10": "h4-h5 quiere encerrar tu alfil. ...h6 y ...Ah7 lo salvan: el alfil en h7 sigue mirando la diagonal y no queda atrapado.",
         "16": "Ad3 busca cambiar tu alfil bueno. Acepta: tras ...Axd3 la dama blanca queda expuesta y tu estructura no tiene debilidades. Final favorable: peones sanos contra peón h5 avanzado.",
-        "20": "...e6 por fin, con el alfil ya fuera. Plan negro: ...Ae7, ...O-O, ruptura ...c5 contra d4. Plan blanco: ataque al flanco de rey con g4. Si cambian damas, tu final es mejor."
+        "20": "...e6 por fin, con el alfil ya fuera. Plan negro: ...Ae7, ...O-O, ruptura ...c5 contra d4. Plan blanco: ataque al flanco de rey con g4. Si cambian damas, tu final es mejor.",
+        "27": "...c5 es la ruptura contra d4 en el momento justo: tu rey ya está enrocado y el suyo, en b1, queda en la columna que se abrirá. En enroques opuestos gana quien abre líneas primero.",
+        "29": "...Cxc5 centraliza el caballo atacando la dama de d3 y e4. Tu plan sigue: ...Tc8, presión sobre c2 y b3 y cambios hacia un final sano donde el peón blanco de h5 es un objetivo fijo."
        },
        "alternatives": {
         "4": [
@@ -922,6 +1079,20 @@
            "Qc7"
           ]
          }
+        ],
+        "27": [
+         {
+          "san": "Rc8",
+          "quality": "buena",
+          "cp": 0,
+          "why": "...Tc8 prepara la ruptura ...c5 con la torre ya en la columna que se abrirá contra el rey de b1; un tiempo de paciencia bien gastado.",
+          "continuation": [
+           "Ne2",
+           "c5",
+           "dxc5",
+           "Nxc5"
+          ]
+         }
         ]
        }
       },
@@ -950,13 +1121,23 @@
         "Re1",
         "cxd4",
         "cxd4",
-        "Nf6"
+        "Nf6",
+        "Nb3",
+        "Nd7",
+        "Bd3",
+        "Bxd3",
+        "Qxd3",
+        "Be7",
+        "Bg5",
+        "O-O"
        ],
        "notes": {
         "5": "e5 gana espacio pero crea una cadena: tu plan es atacar su base, d4, con ...c5. Debilidad blanca a largo plazo: el peón e5 si cae d4.",
         "9": "...Af5 antes de ...e6, otra vez. Si juegas ...e6 primero, el alfil queda enterrado y la posición se vuelve francesa mala.",
         "18": "...c5 es la ruptura temática. No la retrases: cada jugada sin ...c5 es una jugada en la que las blancas preparan el ataque al flanco de rey.",
-        "24": "...Cf6 presiona e4 y prepara ...Ae7 y ...O-O. Si las blancas cambian en f6, tu estructura mejora y el final con alfiles de casillas claras te conviene."
+        "24": "...Cf6 presiona e4 y prepara ...Ae7 y ...O-O. Si las blancas cambian en f6, tu estructura mejora y el final con alfiles de casillas claras te conviene.",
+        "21": "...Cd7 retira el caballo de f6, donde el peón de e5 lo atacaba, y lo recoloca apoyando e5 y la ruptura en el centro. Reconocer cuándo una pieza está mal colocada y corregirla sin debilitarse es parte del plan.",
+        "27": "...O-O por fin, con la cadena blanca fijada y d4 bajo presión. Tu medio juego es claro: ...Tc8, ...Cb6 o ...Cf8-g6 contra e5 y un final donde d4 y e5 serán objetivos."
        },
        "alternatives": {
         "6": [
@@ -975,6 +1156,22 @@
            "c4",
            "b3",
            "Qa5"
+          ]
+         }
+        ],
+        "21": [
+         {
+          "san": "Ng4",
+          "quality": "imprecisión",
+          "cp": 120,
+          "why": "...Cg4 ataca e5, pero h3 lo echa a h6, donde queda marginado y lejos de la lucha por d4; ...Cd7 lo recoloca sin perder tiempos.",
+          "continuation": [
+           "h3",
+           "Nh6",
+           "Bd3",
+           "Bxd3",
+           "Qxd3",
+           "Be7"
           ]
          }
         ]
@@ -1007,11 +1204,35 @@
         "a3",
         "Bxc3",
         "bxc3",
-        "Qc7"
+        "Qc7",
+        "Bg5",
+        "Bd7",
+        "Re1",
+        "Rfd8",
+        "Qe2",
+        "Rac8"
        ],
        "notes": {
         "10": "...e6 con el alfil ya desarrollado: en el Cambio tu ventaja es que no tienes alfil malo.",
-        "16": "Cambiar en c3 deja peones doblados blancos: objetivo claro para el final."
+        "16": "Cambiar en c3 deja peones doblados blancos: objetivo claro para el final.",
+        "25": "...Tfd8 suma la torre a la presión sobre d4, el objetivo permanente de esta estructura. Cada pieza tuya tiene misión; las blancas deben defender d4 y c3 a la vez.",
+        "27": "...Tac8 presiona c3, el peón doblado, y completa la batería contra el flanco de dama blanco. Cambia piezas con paciencia: el final con c3 y d4 débiles te favorece."
+       },
+       "alternatives": {
+        "23": [
+         {
+          "san": "Qd8",
+          "quality": "buena",
+          "cp": 80,
+          "why": "...Dd8 aparta la dama de la diagonal del alfil de g5 y prepara ...Ad7 y ...Tc8 sin crear debilidades.",
+          "continuation": [
+           "Re1",
+           "Bd7",
+           "Qe2",
+           "Rc8"
+          ]
+         }
+        ]
        }
       },
       {
@@ -1037,11 +1258,37 @@
         "O-O",
         "c4",
         "b3",
-        "Qa5"
+        "Qa5",
+        "Bd2",
+        "cxb3",
+        "axb3",
+        "Qc7",
+        "Nb5",
+        "Qd8",
+        "c4",
+        "a6"
        ],
        "notes": {
         "10": "...c5 ataca la base d4 antes de que las blancas consoliden.",
-        "14": "...Db6 presiona b2 y d4 a la vez: las blancas deben gastar tiempos en defender."
+        "14": "...Db6 presiona b2 y d4 a la vez: las blancas deben gastar tiempos en defender.",
+        "19": "...cxb3 abre la columna b y deja el peón blanco de b3 como objetivo, además de fijar la estructura del flanco de dama. Tu ventaja es de espacio y de objetivos claros.",
+        "25": "...a6 echa al caballo de b5 ganando un tiempo y prepara ...b5 o ...Ab4. La cadena blanca sigue fija y tu alfil de f5 manda en las casillas claras: ese es tu final favorable."
+       },
+       "alternatives": {
+        "19": [
+         {
+          "san": "Nge7",
+          "quality": "buena",
+          "cp": 60,
+          "why": "Desarrollar el caballo a e7, camino de f5 o g6, antes de capturar en b3 también es sólido y mantiene la presión sobre d4 y e5.",
+          "continuation": [
+           "bxc4",
+           "dxc4",
+           "Bxc4",
+           "Nd5"
+          ]
+         }
+        ]
        }
       }
      ]
@@ -1076,12 +1323,22 @@
         "Bd3",
         "O-O",
         "O-O",
-        "Be7"
+        "Be7",
+        "Re1",
+        "Bd7",
+        "Bg5",
+        "Rc8",
+        "Qe2",
+        "h6",
+        "Bh4",
+        "Re8"
        ],
        "notes": {
         "11": "c4 abre la posición pero deja el peón d4 aislado tras los cambios. Tu plan de medio juego y final es uno solo: bloquear d5, presionar d4, cambiar piezas.",
         "16": "...Ab4 clava el caballo que defiende d5. Cada cambio acerca el final donde el peón aislado cae.",
-        "24": "...Ae7 y a seguir cambiando. Con damas fuera, el peón d4 es indefendible a la larga. Esto es pensar como profesional: la apertura ya decidió el final."
+        "24": "...Ae7 y a seguir cambiando. Con damas fuera, el peón d4 es indefendible a la larga. Esto es pensar como profesional: la apertura ya decidió el final.",
+        "21": "...Ad7 desarrolla el último alfil y prepara ...Tc8 contra c3 y d4. Contra el peón aislado, completar el desarrollo sin debilidades ya es medio plan cumplido.",
+        "27": "...Te8 refuerza e7 y la columna e, y prepara cambios de piezas. Cada cambio acerca el final donde el peón de d4 cae: no permitas el avance d5 liberador."
        },
        "alternatives": {
         "6": [
@@ -1100,6 +1357,20 @@
            "Bd6",
            "Re1",
            "Nf6"
+          ]
+         }
+        ],
+        "21": [
+         {
+          "san": "Nxc3",
+          "quality": "buena",
+          "cp": 90,
+          "why": "Cambiar el bloqueador de d5 por el caballo de c3 deja peones blancos doblados y acerca el final contra d4, a cambio de soltar la casilla d5.",
+          "continuation": [
+           "bxc3",
+           "Bd7",
+           "Bg5",
+           "Rc8"
           ]
          }
         ]
@@ -1128,12 +1399,22 @@
         "Kh1",
         "O-O",
         "e5",
-        "Ng4"
+        "Ng4",
+        "h3",
+        "Nh6",
+        "Bxh6",
+        "gxh6",
+        "Nc3",
+        "dxc3",
+        "bxc3",
+        "Qe7"
        ],
        "notes": {
         "5": "f3 debilita la diagonal a7-g1 y el rey blanco. Tu respuesta no es defender: es romper con ...e5 y abrir líneas contra ese rey.",
         "12": "...Ac5+ explota exactamente la debilidad de f3: el rey blanco debe ir a h1 y pierde el enroque tranquilo.",
-        "18": "...Cg4 ataca e5 y f2. Plan: ...Cc6, ...De7 y presión central. Si las blancas se defienden, su estructura con peón d4 caído te deja final superior."
+        "18": "...Cg4 ataca e5 y f2. Plan: ...Cc6, ...De7 y presión central. Si las blancas se defienden, su estructura con peón d4 caído te deja final superior.",
+        "19": "...Ch6 retira el caballo atacado por h3 sin perder la presión sobre e5 y f4. Si las blancas capturan en h6, ...gxh6 abre la columna g contra su rey de h1 y debilita su enroque.",
+        "25": "...De7 ataca e5 y conecta las torres, con el centro blanco roto y su rey en h1 descoordinado. Plan: ...Ad7, ...Tae8 y presión sobre e5 y c3 hasta que su estructura ceda."
        },
        "alternatives": {
         "4": [
@@ -1158,6 +1439,20 @@
            "Bxd3",
            "Qxd3",
            "e6"
+          ]
+         }
+        ],
+        "19": [
+         {
+          "san": "Nf6",
+          "quality": "imprecisión",
+          "cp": 250,
+          "why": "Retroceder a f6 permite Cc3 y el avance e6 abriendo líneas contra tu rey; ...Ch6 mantiene la presión y castiga la captura en h6 abriendo la columna g.",
+          "continuation": [
+           "Nc3",
+           "dxc3",
+           "bxc3",
+           "Qe7"
           ]
          }
         ]
