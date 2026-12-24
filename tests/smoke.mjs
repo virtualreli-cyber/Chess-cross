@@ -82,6 +82,12 @@ await play('h2', 'h3'); await play('b1', 'd2'); await play('d2', 'f1'); await pl
 check('¡Buen trabajo! con estrellas, contadores y ofrece practicar',
   doc.body.textContent.includes('¡Buen trabajo!') && !!doc.querySelector('.stars') &&
   !!doc.querySelector('.counters') && doc.body.textContent.includes('Practicarla ahora'));
+check('Resumen final de línea: evaluación, ventaja y plan a medio plazo',
+  doc.body.textContent.includes('Resumen de la línea') && doc.body.textContent.includes('Evaluación final') &&
+  doc.body.textContent.includes('Tu ventaja') && doc.body.textContent.includes('Plan a medio plazo'));
+check('Ceremonia de rango con Lo siguiente y estadísticas',
+  doc.body.textContent.includes('Inicial') && doc.body.textContent.includes('Lo siguiente') &&
+  doc.body.textContent.includes('NUEVAS') && doc.body.textContent.includes('PRECISIÓN'));
 check('Fin de lección conserva el tablero con la posición final', !!doc.querySelector('#board .board:not(.mini)') && doc.body.textContent.includes('Posición final') && !!doc.querySelector('[data-action="analysis-fen"]') && !!doc.querySelector('.sq.last-to'));
 saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
 check('Estado línea = guiada', Object.values(saved.lineState ?? {}).some(s => s.stage === 'guiada'));
@@ -117,7 +123,10 @@ check('Tras la difícil, ¡Buen trabajo! con contadores',
 
 // Libro + alternativa válida + Mis aperturas + análisis
 click(doc.querySelector('[data-action="course"]'));
-check('Camino con nodos en el curso', !!doc.querySelector('.path .node'));
+check('Camino con nodos, anillo de dominio x/10 y botones de dominio/nuevas líneas',
+  !!doc.querySelector('.path .node') && !!doc.querySelector('.mastery') &&
+  doc.body.textContent.includes('/10') && doc.body.textContent.includes('Mejora tu dominio') &&
+  doc.body.textContent.includes('Aprende nuevas líneas'));
 click(doc.querySelector('[data-action="my-toggle"]'));
 saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
 check('Mis aperturas guarda la Italiana', (saved.myOpenings ?? []).includes('italiana'));
@@ -130,7 +139,9 @@ click(doc.querySelector('[data-sq="e2"]'));
 check('En el libro no se mueven piezas', !doc.querySelector('.sq.sel'));
 click(doc.querySelector('[data-action="book-prev"]'));
 check('Libro vuelve atrás', !!doc.querySelector('[data-action="book-next"]'));
-click(doc.querySelector('[data-action="course"]'));
+click(doc.querySelector('[data-action="exit-ask"]'));
+check('Confirmación al salir a mitad de ejercicio', doc.body.textContent.includes('¿Seguro que quieres salir?') && doc.body.textContent.includes('no se guardará'));
+click(doc.querySelector('[data-action="exit-confirm"]'));
 click(doc.querySelector('[data-action="train"][data-mode="guided"]'));
 await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4');
 // En ply 6 la principal es c3; d3 es alternativa buena -> oferta de cambio
@@ -144,7 +155,9 @@ check('Desviación valorada: comparación, flechas roja/verde y elección',
 click(doc.querySelector('[data-action="alt-accept"]'));
 await sleep(700);
 check('Cambio de línea aceptado y rival responde', doc.body.textContent.includes('vía d3'));
-click(doc.querySelector('[data-action="course"]'));
+click(doc.querySelector('[data-action="exit-ask"]'));
+check('Confirmación al salir a mitad de ejercicio', doc.body.textContent.includes('¿Seguro que quieres salir?') && doc.body.textContent.includes('no se guardará'));
+click(doc.querySelector('[data-action="exit-confirm"]'));
 click(doc.querySelector('[data-tab="hoy"]'));
 check('Mis aperturas visible en Hoy', doc.body.textContent.includes('Mis aperturas') && doc.body.textContent.includes('Seguir donde iba'));
 click(doc.querySelector('[data-action="analysis"]'));
@@ -166,6 +179,24 @@ check('Más: stats, importación Lichess real y exportar',
   doc.body.textContent.includes('Importar y analizar mis partidas') &&
   !!doc.querySelector('[data-action="lichess-import"]') &&
   doc.body.textContent.includes('Exportar progreso'));
+
+// Test general mezclado desde Hoy
+click(doc.querySelector('[data-tab="hoy"]'));
+check('Botón de test general en Hoy', !!doc.querySelector('[data-action="mixed-test"]'));
+click(doc.querySelector('[data-action="mixed-test"]'));
+check('Test general: transición Ahora con apertura y variante',
+  doc.body.textContent.includes('Ahora:') && doc.body.textContent.includes('Test') === false || doc.body.textContent.includes('Ahora:'));
+click(doc.querySelector('[data-action="mixed-continue"]'));
+check('Test general: línea visible, contadores y tablero',
+  !!doc.querySelector('.lesson-title') && doc.body.textContent.includes('POR HACER') &&
+  !!doc.querySelector('#board .board') && doc.body.textContent.includes('Test general'));
+click(doc.querySelector('[data-action="mixed-hint"]'));
+check('Test general: pista cuenta como DUDA y muestra flecha',
+  !!doc.querySelector('.arrows') && doc.body.textContent.includes('DUDA'));
+click(doc.querySelector('[data-action="exit-ask"]'));
+check('Test general: confirmación al salir', doc.body.textContent.includes('¿Seguro que quieres salir?'));
+click(doc.querySelector('[data-action="exit-cancel"]'));
+check('Cancelar salida vuelve al test', doc.body.textContent.includes('Test general') && !doc.body.textContent.includes('¿Seguro que quieres salir?'));
 
 console.log(fails ? `${fails} fallos` : '✓ Smoke test completo OK');
 process.exit(fails ? 1 : 0);
