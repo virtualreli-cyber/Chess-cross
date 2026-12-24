@@ -48,6 +48,9 @@ check('Lección inmersiva: tablero grande, progreso fino, evaluación, sin nav n
   !doc.querySelector('[data-action="guided-next"]') && !!doc.querySelector('.arrows') &&
   !!doc.querySelector('.lesson-board') && !!doc.querySelector('.lesson-progress') &&
   doc.body.textContent.includes('Evaluación') && !doc.querySelector('nav.bottom') && !!doc.querySelector('.actionbar') && !!doc.querySelector('[data-action="explore"]') && doc.body.textContent.includes('🔥'));
+check('Lección: banner y contadores en zonas reservadas bajo el tablero',
+  !!doc.querySelector('.banner-slot') && !!doc.querySelector('.counters-slot') &&
+  (doc.querySelector('#board').compareDocumentPosition(doc.querySelector('.banner-slot')) & 4) !== 0);
 check('Guardado automático del ejercicio a medias', !!JSON.parse(window.localStorage.getItem('chess-cross-progress-v1')).resume);
 click(doc.querySelector('[data-square="d2"]'));
 click(doc.querySelector('[data-square="d4"]'));
@@ -211,15 +214,17 @@ click(doc.querySelector('[data-action="exit-confirm"]'));
 click(doc.querySelector('[data-tab="hoy"]'));
 check('Botón de test general en Hoy', !!doc.querySelector('[data-action="mixed-test"]'));
 click(doc.querySelector('[data-action="mixed-test"]'));
-check('Test general: transición Ahora con apertura y variante',
-  doc.body.textContent.includes('Ahora:') && doc.body.textContent.includes('Test') === false || doc.body.textContent.includes('Ahora:'));
-click(doc.querySelector('[data-action="mixed-continue"]'));
+check('Test general: sin pantalla intermedia, tablero ya y aviso Ahora bajo el tablero',
+  !!doc.querySelector('#board .board') && doc.body.textContent.includes('Ahora:') &&
+  !doc.querySelector('[data-action="mixed-continue"]') &&
+  !!doc.querySelector('.banner-slot .banner') &&
+  (doc.querySelector('#board').compareDocumentPosition(doc.querySelector('.banner-slot')) & 4) !== 0);
 check('Test general: línea visible, contadores y tablero',
   !!doc.querySelector('.lesson-title') && doc.body.textContent.includes('POR HACER') &&
-  !!doc.querySelector('#board .board') && doc.body.textContent.includes('Test general'));
+  doc.body.textContent.includes('Test general'));
 click(doc.querySelector('[data-action="mixed-hint"]'));
-check('Test general: pista cuenta como DUDA y muestra flecha',
-  !!doc.querySelector('.arrows') && doc.body.textContent.includes('DUDA'));
+check('Test general: pista cuenta como DUDA y muestra flecha sin salir del ejercicio',
+  !!doc.querySelector('.arrows') && doc.body.textContent.includes('DUDA') && !!doc.querySelector('#board .board'));
 click(doc.querySelector('[data-action="exit-ask"]'));
 check('Test general: confirmación al salir', doc.body.textContent.includes('¿Seguro que quieres salir?'));
 click(doc.querySelector('[data-action="exit-cancel"]'));

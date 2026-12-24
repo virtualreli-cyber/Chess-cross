@@ -187,7 +187,7 @@ function doResume() {
     X = { items: r.items.map((i: any) => { const course = courseById(i.courseId);
         return { course, line: courseLines(course).find((l: any) => l.id === i.lineId), ply: i.ply }; }),
       index: r.index, counters: r.counters, selected: null, feedback: '', arrow: null, last: null,
-      marks: {}, transition: true, banner: '', courseId: r.courseId, started: Date.now() };
+      marks: {}, transition: false, banner: '', courseId: r.courseId, started: Date.now() };
     view = { name: 'mixed' }; tab = 'aperturas'; setupMixed();
   } else if (r.kind === 'puzzle') { startPuzzle(r.id); if (P && r.fen) { P.game = new Chess(r.fen); P.step = r.step ?? 0; renderPuzzle(); } }
   else if (r.kind === 'endgame') { startEndgame(r.id); if (E && r.fen) { E.game = new Chess(r.fen); renderEndgame(); maybeEngineMove(); } }
@@ -618,10 +618,10 @@ function renderTrain() {
   </div>
   <div class="lesson-progress"><i style="width:${pct}%"></i></div>
   <div class="lesson-eval" id="lesson-eval">Evaluación ${T.evalLabel || '…'}</div>
-  ${T.banner ? `<div class="banner ${T.banner === '¡Buen trabajo!' ? 'good' : 'retry'}">${esc(T.banner)}</div>` : ''}
   <div class="boardwrap lesson-board" id="board">${boardHTML(T.game.fen(), { orientation: T.course.color, selected: T.selected, targets, lastMove: T.last, arrow: dev ? null : T.arrow, arrows, marks: T.marks, interactive: userTurn && !T.feedback && !dev && !T.evaluating })}${T.sparkle ? `<div class="sparkles" aria-hidden="true">✨⭐✨</div>` : ''}</div>
   ${exitConfirmHTML()}
-  ${showCounters ? countersHTML(todoCount()) : ''}
+  <div class="banner-slot">${T.banner ? `<div class="banner ${T.banner === '¡Buen trabajo!' ? 'good' : 'retry'}">${esc(T.banner)}</div>` : ''}</div>
+  <div class="counters-slot${showCounters ? '' : ' hidden'}">${countersHTML(todoCount())}</div>
   <div class="phrasezone">${dev ? `<div class="deviation">
       <p class="dev-numbers">Jugada de la línea: <b>${esc(dev.lineLabel)}</b> · Tu jugada: <b>${esc(dev.userLabel)}</b></p>
       <p>${dev.quality === 'buena' ? '✅' : dev.quality === 'imprecisión' ? '🟡' : '🟠'} <b>${esc(dev.san)}</b> es <b>${esc(dev.quality)}</b>.${dev.why ? ' ' + esc(dev.why) : ''}</p></div>`
@@ -811,7 +811,7 @@ function renderReview() {
   render(`${header('Repaso espaciado', R.rec.label)}
   <p class="goal">Posición que fallaste ${R.rec.lapses} vez/veces${R.rec.lastError ? ` (jugaste ${esc(R.rec.lastError)})` : ''}. ¿Cuál es la jugada?</p>
   <div class="boardwrap" id="board">${boardHTML(R.game.fen(), { orientation: color, selected: R.selected, targets, arrow: R.arrow, lastMove: R.last, interactive: !R.feedback })}</div>
-  ${R.feedback ? `<div class="feedback">${R.feedback}<div class="row"><button class="btn primary" data-action="review-next">Siguiente</button><button class="btn" data-action="analysis-current" data-fen="${R.game.fen()}">🔎 Analizar posición</button></div></div>` : ''}`);
+  <div class=\"feedback-slot\">${R.feedback ? `<div class="feedback">${R.feedback}<div class="row"><button class="btn primary" data-action="review-next">Siguiente</button><button class="btn" data-action="analysis-current" data-fen="${R.game.fen()}">🔎 Analizar posición</button></div></div>` : ''}</div>`);
 }
 function reviewMove(from: string, to: string) {
   if (!R || R.feedback) return;
@@ -852,17 +852,24 @@ function startMixedTest(courseId?: string) {
   const items = mixedPositions(courseId);
   if (!items.length) return;
   X = { items, index: 0, counters: { error: 0, duda: 0, correcto: 0 }, selected: null,
-        feedback: '', arrow: null, last: null, marks: {}, transition: true, banner: '',
+        feedback: '', arrow: null, last: null, marks: {}, transition: false, banner: '', busy: false,
         courseId: courseId ?? null, started: Date.now() };
   view = { name: 'mixed' }; tab = 'aperturas';
   setupMixed();
 }
 function setupMixed() {
   if (!X) return;
+  if (X.index >= X.items.length) return finishMixed();
   const item = X.items[X.index];
   X.game = new Chess(); X.last = null; X.selected = null; X.arrow = null; X.feedback = ''; X.marks = {};
   for (let i = 0; i < item.ply; i++) { const mv = X.game.move(item.line.moves[i]); X.last = { from: mv.from, to: mv.to }; }
-  X.transition = X.index === 0 || X.items[X.index - 1].line.id !== item.line.id;
+  X.transition = false; X.busy = false;
+  // Cambio de línea: aviso en la zona reservada bajo el tablero, sin
+  // pantalla intermedia: el ejercicio siguiente se ve ya y se juega ya.
+  if (X.index === 0 || X.items[X.index - 1].line.id !== item.line.id) {
+    X.banner = `Ahora: ${item.course.name}, ${item.line.title}`;
+    X.bannerKind = 'info';
+  } else X.banner = '';
   renderMixed();
 }
 function mixedCounters() {
@@ -875,20 +882,6 @@ function renderMixed() {
   if (!X) return;
   const item = X.items[X.index];
   if (!item) return finishMixed();
-  if (X.transition) {
-    render(`<div class="lesson"><div class="transition card center">
-      <div class="shield">♟</div>
-      <p class="small">Ahora:</p>
-      <h2>${esc(item.course.name)}, ${esc(item.line.title)}</h2>
-      <p class="small">Posición ${X.index + 1} de ${X.items.length} · juegas con ${item.course.color === 'w' ? 'blancas' : 'negras'}</p>
-      ${mixedCounters()}
-      ${exitConfirmHTML()}</div></div>
-      <div class="actionbar"><button class="btn primary" data-action="mixed-continue">Continuar →</button></div>`, 'keep', true);
-    persistResume();
-    const mine = X;
-    setTimeout(() => { if (X === mine && X.transition && !confirmExit) { X.transition = false; renderMixed(); } }, 1600);
-    return;
-  }
   const targets = X.selected ? X.game.moves({ square: X.selected as never, verbose: true }).map((m: any) => m.to) : [];
   render(`<div class="lesson">
   <div class="lesson-top">
@@ -897,9 +890,9 @@ function renderMixed() {
     <span class="streak lesson-streak">🔥 ${streak()}</span>
   </div>
   <div class="lesson-progress"><i style="width:${Math.round(100 * X.index / X.items.length)}%"></i></div>
-  <p class="small center">Test general · posición ${X.index + 1} de ${X.items.length}</p>
-  ${X.banner ? `<div class="banner ${X.bannerKind ?? 'good'}">${esc(X.banner)}</div>` : ''}
-  <div class="boardwrap lesson-board" id="board">${boardHTML(X.game.fen(), { orientation: item.course.color, selected: X.selected, targets, lastMove: X.last, arrow: X.arrow, marks: X.marks, interactive: !X.feedback })}</div>
+  <p class="small center lesson-sub">Test general · posición ${X.index + 1} de ${X.items.length}</p>
+  <div class="boardwrap lesson-board" id="board">${boardHTML(X.game.fen(), { orientation: item.course.color, selected: X.selected, targets, lastMove: X.last, arrow: X.arrow, marks: X.marks, interactive: !X.feedback && !X.busy })}</div>
+  <div class="banner-slot">${X.banner ? `<div class="banner ${X.bannerKind ?? 'good'}">${esc(X.banner)}</div>` : ''}</div>
   ${mixedCounters()}
   <div class="phrasezone">${X.feedback ? `<div class="feedback">${X.feedback}</div>`
     : `<p class="lesson-phrase">¿Cuál es la jugada de esta línea?</p>`}</div>
@@ -910,7 +903,7 @@ function renderMixed() {
   persistResume();
 }
 function mixedMove(from: string, to: string) {
-  if (!X || X.feedback || X.transition) return;
+  if (!X || X.feedback || X.busy) return;
   const item = X.items[X.index];
   const probe = new Chess(X.game.fen());
   let mv: any; try { mv = probe.move({ from, to, promotion: 'q' }); } catch { return; }
@@ -920,18 +913,20 @@ function mixedMove(from: string, to: string) {
     `${item.course.name} · ${item.line.title}`, ok, mv.san);
   if (ok) {
     X.counters.correcto++; X.game.move(mv.san); X.last = { from: mv.from, to: mv.to }; queueAnim(mv);
-    X.marks = { [mv.to]: '!' }; X.banner = '¡Buen trabajo!'; X.bannerKind = 'good'; X.selected = null;
+    X.marks = { [mv.to]: '!' }; X.banner = '¡Buen trabajo!'; X.bannerKind = 'good'; X.selected = null; X.busy = true;
     renderMixed();
-    setTimeout(() => { if (X && !X.feedback) { X.banner = ''; X.index++; setupMixed(); } }, 900);
+    const mine = X, at = X.index;
+    setTimeout(() => { if (X === mine && X.index === at) { X.index++; setupMixed(); } }, 900);
   } else {
     X.counters.error++;
     const exp = new Chess(X.game.fen()).move(expected);
     X.arrow = { from: exp.from, to: exp.to }; X.marks = { [mv.to]: '✕' };
     X.banner = '¡Inténtalo de nuevo!'; X.bannerKind = 'bad';
     X.feedback = `<p>❌ Era <b>${esc(expected)}</b> (flecha verde), no ${esc(mv.san)}.</p>`;
+    X.busy = true;
     renderMixed();
-    const mine = X;
-    setTimeout(() => { if (X === mine) { X.banner = ''; X.index++; setupMixed(); } }, 2100);
+    const mine = X, at = X.index;
+    setTimeout(() => { if (X === mine && X.index === at) { X.index++; setupMixed(); } }, 2100);
   }
 }
 function finishMixed() {
@@ -1052,8 +1047,8 @@ function renderPuzzle() {
   <button class="btn ghost" data-action="tab" data-tab="puzzles">← Puzzles</button>
   <div class="boardwrap" id="board">${boardHTML(P.game.fen(), { orientation: P.p.fen.includes(' w ') ? 'w' : 'b', selected: P.selected, targets, arrow: P.arrow, lastMove: P.last, interactive: !P.feedback && P.step < P.p.solution.length })}</div>
   <p class="turn">${P.feedback ? '' : `Juegan ${color === 'w' ? 'blancas' : 'negras'}: encuentra la mejor jugada`}</p>
-  ${P.feedback ? `<div class="feedback">${P.feedback}<div class="row"><button class="btn primary" data-action="tab" data-tab="puzzles">Más puzzles</button><button class="btn" data-action="analysis-current" data-fen="${P.game.fen()}">🔎 Analizar posición</button></div></div>`
-    : `<div class="row"><button class="btn" data-action="puzzle-hint">💡 Pista</button><button class="btn" data-action="puzzle-solution">Ver solución</button></div>`}`);
+  <div class="feedback-slot">${P.feedback ? `<div class="feedback">${P.feedback}<div class="row"><button class="btn primary" data-action="tab" data-tab="puzzles">Más puzzles</button><button class="btn" data-action="analysis-current" data-fen="${P.game.fen()}">🔎 Analizar posición</button></div></div>`
+    : `<div class="row"><button class="btn" data-action="puzzle-hint">💡 Pista</button><button class="btn" data-action="puzzle-solution">Ver solución</button></div>`}</div>`);
   if (!P.feedback) persistResume(); else clearResume();
 }
 function puzzleMove(from: string, to: string) {
@@ -1358,7 +1353,7 @@ function viewMas() {
   </div>
   <h3 class="sec">Acerca de</h3>
   <div class="card small">
-    <p><b>Chess Cross</b> v1.1 · PWA instalable y offline.</p>
+    <p><b>Chess Cross</b> v1.2 · PWA instalable y offline.</p>
     <p>Motor: ${ENGINE_INFO}. Stockfish es software libre GPL-3.0; el texto de la licencia va en <span class="mono">engine/GPL-3.0.txt</span> y el código fuente está en github.com/nmrugg/stockfish.js y github.com/official-stockfish/Stockfish.</p>
     <p>Reglas: chess.js (BSD-2-Clause). Piezas: conjunto cburnett de Colin M.L. Burnett (SVG de Lichess), usado bajo licencia BSD. Tablero, cursos y explicaciones: propios. Sin marca ni contenidos de Lotus Chess.</p>
   </div>`);
@@ -1432,8 +1427,7 @@ app.addEventListener('click', async (e) => {
   else if (a === 'explore-back') { const back = Z?.back; Z = null; if (back === 'train' && T) { view = { name: 'train' }; renderTrain(); } else { view = { name: 'tab' }; tab = 'aperturas'; viewAperturas(); } }
   else if (a === 'session') startSession(+el.dataset.min!);
   else if (a === 'mixed-test') { confirmExit = false; startMixedTest(el.dataset.course); }
-  else if (a === 'mixed-continue' && X) { X.transition = false; renderMixed(); }
-  else if (a === 'mixed-next' && X) { X.banner = ''; X.index++; setupMixed(); }
+  else if (a === 'mixed-next' && X && !X.busy) { X.index++; setupMixed(); }
   else if (a === 'mixed-hint' && X) { X.counters.duda++; const it = X.items[X.index]; const exp = new Chess(X.game.fen()).move(it.line.moves[it.ply]); X.arrow = { from: exp.from, to: exp.to }; renderMixed(); }
   else if (a === 'new-lines') { const course = courseById(el.dataset.course!); const nextLine = courseLines(course).find((l: any) => lineState(l.id).stage === 'nueva'); if (nextLine) startLine(course.id, nextLine.id, [], undefined, 'guided'); else startMixedTest(course.id); }
   else if (a === 'exit-ask') { confirmExit = true; if (view.name === 'train') renderTrain(); else if (view.name === 'book') renderBook(); else if (view.name === 'mixed') renderMixed(); }

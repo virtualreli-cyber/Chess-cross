@@ -290,3 +290,22 @@ main.immersive{padding-bottom:104px}
 .resume-card{border-color:#bfe0ae;background:#f2faea}
 .explore-note{text-align:center;font-weight:700;min-height:1.5em;margin:10px 6px}
 @media(max-height:700px){.phrasezone{height:3.6em}.boardwrap.lesson-board{max-width:min(100vw - 16px,calc(100dvh - 290px))}}
+
+/* v1.2: tablero fijo — nada que aparezca empuja el tablero.
+   Banners y contadores van bajo el tablero en zonas de altura reservada;
+   cabecera, evaluación y barra de acción tienen altura fija. */
+.lesson-top{min-height:58px;box-sizing:border-box}
+.lesson-title{display:flex;align-items:center;justify-content:center;min-height:2.6em}
+.lesson-sub{height:1.4em;margin:6px 0 0}
+.lesson-eval{height:38px;box-sizing:border-box;display:flex;align-items:center}
+.banner-slot{height:58px;margin:8px 4px 0;display:flex;box-sizing:border-box}
+.banner-slot .banner{margin:0;height:100%;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.banner.info{background:var(--plum2);box-shadow:0 4px 0 var(--plum);font-size:1rem}
+.counters-slot{height:88px;margin:10px 4px 0;box-sizing:border-box}
+.counters-slot .counters{margin:0;height:100%;box-sizing:border-box;align-items:center}
+.counters-slot.hidden{visibility:hidden}
+.feedback-slot{min-height:132px}
+.turn{min-height:1.6em}
+.goal{min-height:1.6em}
+.actionbar{min-height:86px;box-sizing:border-box}
+#engine-lines{min-height:180px}
