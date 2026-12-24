@@ -48,9 +48,8 @@ check('Lección inmersiva: tablero grande, progreso fino, evaluación, sin nav n
   !doc.querySelector('[data-action="guided-next"]') && !!doc.querySelector('.arrows') &&
   !!doc.querySelector('.lesson-board') && !!doc.querySelector('.lesson-progress') &&
   doc.body.textContent.includes('Evaluación') && !doc.querySelector('nav.bottom') && !!doc.querySelector('.actionbar') && !!doc.querySelector('[data-action="explore"]') && doc.body.textContent.includes('🔥'));
-check('Lección: banner y contadores en zonas reservadas bajo el tablero',
-  !!doc.querySelector('.banner-slot') && !!doc.querySelector('.counters-slot') &&
-  (doc.querySelector('#board').compareDocumentPosition(doc.querySelector('.banner-slot')) & 4) !== 0);
+check('Lección: sin banner que ocupe espacio; contadores reservados bajo el tablero',
+  !doc.querySelector('.banner') && !doc.querySelector('.banner-slot') && !!doc.querySelector('.counters-slot'));
 check('Guardado automático del ejercicio a medias', !!JSON.parse(window.localStorage.getItem('chess-cross-progress-v1')).resume);
 click(doc.querySelector('[data-square="d2"]'));
 click(doc.querySelector('[data-square="d4"]'));
@@ -214,17 +213,59 @@ click(doc.querySelector('[data-action="exit-confirm"]'));
 click(doc.querySelector('[data-tab="hoy"]'));
 check('Botón de test general en Hoy', !!doc.querySelector('[data-action="mixed-test"]'));
 click(doc.querySelector('[data-action="mixed-test"]'));
-check('Test general: sin pantalla intermedia, tablero ya y aviso Ahora bajo el tablero',
+check('Test general: empieza directo en el tablero, sin pantalla ni Continuar, aviso discreto bajo el tablero',
   !!doc.querySelector('#board .board') && doc.body.textContent.includes('Ahora:') &&
-  !doc.querySelector('[data-action="mixed-continue"]') &&
-  !!doc.querySelector('.banner-slot .banner') &&
-  (doc.querySelector('#board').compareDocumentPosition(doc.querySelector('.banner-slot')) & 4) !== 0);
+  !doc.querySelector('[data-action="mixed-continue"]') && !doc.querySelector('.banner') &&
+  ![...doc.querySelectorAll('button')].some(b => b.textContent.includes('Continuar')));
 check('Test general: línea visible, contadores y tablero',
   !!doc.querySelector('.lesson-title') && doc.body.textContent.includes('POR HACER') &&
   doc.body.textContent.includes('Test general'));
 click(doc.querySelector('[data-action="mixed-hint"]'));
 check('Test general: pista cuenta como DUDA y muestra flecha sin salir del ejercicio',
   !!doc.querySelector('.arrows') && doc.body.textContent.includes('DUDA') && !!doc.querySelector('#board .board'));
+// Recorrido posición a posición: acierto, error y pista sin pantalla
+// intermedia, tablero siempre presente y sin banners que desplacen.
+{
+  const linesById = {};
+  for (const c of DATA.courses) for (const sec of c.sections) for (const l of sec.lines) linesById[l.id] = l;
+  const expectedMove = () => {
+    const r = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1')).resume;
+    const it = r.items[r.index]; const line = linesById[it.lineId];
+    const g = new Chess(); let mv;
+    for (let i = 0; i <= it.ply; i++) mv = g.move(line.moves[i]);
+    return mv;
+  };
+  const boardTop = () => doc.querySelector('#board')?.offsetTop;
+  const tops = new Set();
+  const assertBoard = (label) => {
+    tops.add(boardTop());
+    check(`Test ${label}: tablero presente, sin banner ni Continuar`,
+      !!doc.querySelector('#board .board') && !doc.querySelector('.banner') &&
+      ![...doc.querySelectorAll('button')].some(b => b.textContent.includes('Continuar')));
+  };
+  assertBoard('inicio');
+  // Posición actual (con pista ya pedida): acierto
+  let mv = expectedMove();
+  click(doc.querySelector(`[data-square="${mv.from}"]`)); click(doc.querySelector(`[data-square="${mv.to}"]`));
+  assertBoard('tras acierto');
+  await sleep(1100); assertBoard('siguiente tras acierto');
+  // Error: otra jugada legal distinta de la esperada
+  mv = expectedMove();
+  const r2 = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1')).resume;
+  const it2 = r2.items[r2.index]; const g2 = new Chess();
+  for (let i = 0; i < it2.ply; i++) g2.move(linesById[it2.lineId].moves[i]);
+  const wrong = g2.moves({ verbose: true }).find(m => m.san !== linesById[it2.lineId].moves[it2.ply]);
+  click(doc.querySelector(`[data-square="${wrong.from}"]`)); click(doc.querySelector(`[data-square="${wrong.to}"]`));
+  assertBoard('tras error');
+  await sleep(2300); assertBoard('siguiente tras error');
+  // Pista y acierto
+  click(doc.querySelector('[data-action="mixed-hint"]'));
+  assertBoard('tras pista');
+  mv = expectedMove();
+  click(doc.querySelector(`[data-square="${mv.from}"]`)); click(doc.querySelector(`[data-square="${mv.to}"]`));
+  await sleep(1100); assertBoard('siguiente tras pista+acierto');
+  check('Test: offsetTop del tablero constante en todo el recorrido', tops.size === 1);
+}
 click(doc.querySelector('[data-action="exit-ask"]'));
 check('Test general: confirmación al salir', doc.body.textContent.includes('¿Seguro que quieres salir?'));
 click(doc.querySelector('[data-action="exit-cancel"]'));

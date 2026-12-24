@@ -19,7 +19,22 @@ let view: any = { name: 'tab' }; // {name:'course'|'train'|'review'|'puzzle'|'en
 // cada jugada, el navegador reutiliza el bitmap y ninguna pieza parpadea.
 for (const c of 'wb') for (const t of 'KQRBNP') { const i = new Image(); i.src = `./piece/${c}${t}.svg`; i.decode?.().catch(() => undefined); }
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+if ('serviceWorker' in navigator) {
+  // Actualización segura: el progreso vive en localStorage y el ejercicio a
+  // medias se guarda en cada repintado, así que recargar al tomar el control
+  // un SW nuevo no pierde nada y evita quedarse en una versión vieja.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloading) { reloading = true; location.reload(); }
+  });
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    .then(reg => { reg.update().catch(() => undefined);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) reg.update().catch(() => undefined);
+      }); })
+    .catch(() => undefined);
+}
 
 function header(title: string, sub = '') {
   return `<header class="top"><div class="logo">♞</div><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="streak" title="Racha">🔥 ${streak()}</div></header>`;
@@ -187,7 +202,7 @@ function doResume() {
     X = { items: r.items.map((i: any) => { const course = courseById(i.courseId);
         return { course, line: courseLines(course).find((l: any) => l.id === i.lineId), ply: i.ply }; }),
       index: r.index, counters: r.counters, selected: null, feedback: '', arrow: null, last: null,
-      marks: {}, transition: false, banner: '', courseId: r.courseId, started: Date.now() };
+      marks: {}, banner: '', courseId: r.courseId, started: Date.now() };
     view = { name: 'mixed' }; tab = 'aperturas'; setupMixed();
   } else if (r.kind === 'puzzle') { startPuzzle(r.id); if (P && r.fen) { P.game = new Chess(r.fen); P.step = r.step ?? 0; renderPuzzle(); } }
   else if (r.kind === 'endgame') { startEndgame(r.id); if (E && r.fen) { E.game = new Chess(r.fen); renderEndgame(); maybeEngineMove(); } }
@@ -608,6 +623,7 @@ function renderTrain() {
   else if (T.phase === 'repeat') phrase = 'Juega la jugada que aprendiste';
   else if (T.phase === 'hard') phrase = 'Error anterior';
   else if (T.phase === 'final') phrase = '¡Última vez!';
+  if (!phrase && T.banner) phrase = T.banner;
   const showCounters = T.phase === 'hard' || T.phase === 'final';
   render(`<div class="lesson">
   <div class="lesson-top">
@@ -620,7 +636,6 @@ function renderTrain() {
   <div class="lesson-eval" id="lesson-eval">Evaluación ${T.evalLabel || '…'}</div>
   <div class="boardwrap lesson-board" id="board">${boardHTML(T.game.fen(), { orientation: T.course.color, selected: T.selected, targets, lastMove: T.last, arrow: dev ? null : T.arrow, arrows, marks: T.marks, interactive: userTurn && !T.feedback && !dev && !T.evaluating })}${T.sparkle ? `<div class="sparkles" aria-hidden="true">✨⭐✨</div>` : ''}</div>
   ${exitConfirmHTML()}
-  <div class="banner-slot">${T.banner ? `<div class="banner ${T.banner === '¡Buen trabajo!' ? 'good' : 'retry'}">${esc(T.banner)}</div>` : ''}</div>
   <div class="counters-slot${showCounters ? '' : ' hidden'}">${countersHTML(todoCount())}</div>
   <div class="phrasezone">${dev ? `<div class="deviation">
       <p class="dev-numbers">Jugada de la línea: <b>${esc(dev.lineLabel)}</b> · Tu jugada: <b>${esc(dev.userLabel)}</b></p>
@@ -852,7 +867,7 @@ function startMixedTest(courseId?: string) {
   const items = mixedPositions(courseId);
   if (!items.length) return;
   X = { items, index: 0, counters: { error: 0, duda: 0, correcto: 0 }, selected: null,
-        feedback: '', arrow: null, last: null, marks: {}, transition: false, banner: '', busy: false,
+        feedback: '', arrow: null, last: null, marks: {}, banner: '', busy: false,
         courseId: courseId ?? null, started: Date.now() };
   view = { name: 'mixed' }; tab = 'aperturas';
   setupMixed();
@@ -863,7 +878,7 @@ function setupMixed() {
   const item = X.items[X.index];
   X.game = new Chess(); X.last = null; X.selected = null; X.arrow = null; X.feedback = ''; X.marks = {};
   for (let i = 0; i < item.ply; i++) { const mv = X.game.move(item.line.moves[i]); X.last = { from: mv.from, to: mv.to }; }
-  X.transition = false; X.busy = false;
+  X.busy = false;
   // Cambio de línea: aviso en la zona reservada bajo el tablero, sin
   // pantalla intermedia: el ejercicio siguiente se ve ya y se juega ya.
   if (X.index === 0 || X.items[X.index - 1].line.id !== item.line.id) {
@@ -892,10 +907,9 @@ function renderMixed() {
   <div class="lesson-progress"><i style="width:${Math.round(100 * X.index / X.items.length)}%"></i></div>
   <p class="small center lesson-sub">Test general · posición ${X.index + 1} de ${X.items.length}</p>
   <div class="boardwrap lesson-board" id="board">${boardHTML(X.game.fen(), { orientation: item.course.color, selected: X.selected, targets, lastMove: X.last, arrow: X.arrow, marks: X.marks, interactive: !X.feedback && !X.busy })}</div>
-  <div class="banner-slot">${X.banner ? `<div class="banner ${X.bannerKind ?? 'good'}">${esc(X.banner)}</div>` : ''}</div>
   ${mixedCounters()}
   <div class="phrasezone">${X.feedback ? `<div class="feedback">${X.feedback}</div>`
-    : `<p class="lesson-phrase">¿Cuál es la jugada de esta línea?</p>`}</div>
+    : `<p class="lesson-phrase">${X.banner ? esc(X.banner) : '¿Cuál es la jugada de esta línea?'}</p>`}</div>
   ${exitConfirmHTML()}
   </div>
   <div class="actionbar">${X.feedback ? '<span class="small">Siguiente…</span>'

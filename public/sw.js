@@ -1,6 +1,6 @@
 /* Chess Cross service worker: cache-first para funcionar offline.
    El progreso NO vive aquí: vive en localStorage del dispositivo. */
-const CACHE = 'chess-cross-v13';
+const CACHE = 'chess-cross-v14';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -17,6 +17,20 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Navegación: red primero, para que una versión nueva se vea al abrir y
+  // no quede atrapada en el index.html cacheado. Offline: caché.
+  if (e.request.mode === 'navigate') {
+    e.respondWith(
+      fetch(e.request)
+        .then((res) => {
+          if (res.ok) { const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put('./index.html', copy)); }
+          return res;
+        })
+        .catch(() => caches.match('./index.html', { ignoreSearch: true }))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then((hit) => {
       const network = fetch(e.request)

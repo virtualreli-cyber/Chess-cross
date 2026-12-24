@@ -309,3 +309,9 @@ main.immersive{padding-bottom:104px}
 .goal{min-height:1.6em}
 .actionbar{min-height:86px;box-sizing:border-box}
 #engine-lines{min-height:180px}
+
+/* v1.2.1: sin banners que ocupen espacio y cabecera de altura fija:
+   el tablero no se desplaza nunca, cambie el título o el feedback. */
+.lesson-top{height:68px;min-height:68px;overflow:hidden}
+.lesson-title{height:3.4em;min-height:3.4em;font-size:.98rem;line-height:1.15;overflow:hidden}
+.banner-slot{display:none}
