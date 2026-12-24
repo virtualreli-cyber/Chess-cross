@@ -3,6 +3,8 @@
 import { Chess } from 'chess.js';
 import data from '../src/data.json' with { type: 'json' };
 import book from '../src/book.json' with { type: 'json' };
+import { explainMove } from '../src/explain.ts';
+import { readFileSync } from 'node:fs';
 
 let errors = 0;
 const fail = (msg) => { console.error('✗', msg); errors++; };
@@ -53,6 +55,25 @@ const g3 = new Chess('8/5P1k/8/8/8/8/8/6K1 w - - 0 1'); g3.move('f8=Q');
 if (!g3.get('f8') || g3.get('f8').type !== 'q') fail('coronación falló');
 const g4 = new Chess('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1');
 if (!g4.isStalemate()) fail('ahogado no detectado');
+
+// Investigar en prosa: error que pierde pieza, desarrollo y debilidad de rey.
+const prose1 = explainMove('r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4', 'Ng5',
+  { quality: 'error', lossCp: 300, bestSan: 'd3', replySan: 'd5' });
+if (!prose1.includes('se pierde material') || !prose1.includes('Pierde unos 3,00')) fail(`prosa error: ${prose1}`);
+const prose2 = explainMove(new Chess().fen(), 'Nf3', { quality: 'la mejor', evalLabel: '+0.25', replySan: 'd5' });
+if (!prose2.includes('desarrolla el caballo') || !prose2.includes('ocupa el centro')) fail(`prosa desarrollo: ${prose2}`);
+const prose3 = explainMove('6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 1', 'g4',
+  { quality: 'imprecisión', lossCp: 50, bestSan: 'Kf1' });
+if (!prose3.includes('peón del enroque')) fail(`prosa rey: ${prose3}`);
+if (explainMove(new Chess().fen(), 'e4', {}) !== explainMove(new Chess().fen(), 'e4', {}))
+  fail('prosa no determinista');
+
+// Lichess: bullet por defecto en la petición y estadísticas por ritmo.
+const lichessSrc = readFileSync(new URL('../src/lichess.ts', import.meta.url), 'utf8');
+if (!lichessSrc.includes("['bullet', 'blitz', 'rapid', 'classical']")) fail('bullet no está en los ritmos por defecto');
+if (!lichessSrc.includes("perfType: (opts.speeds?.length ? opts.speeds : LICHESS_SPEEDS).join(',')"))
+  fail('la petición Lichess no usa los ritmos elegidos');
+if (!lichessSrc.includes('bySpeed') || !lichessSrc.includes('speedDone')) fail('sin estadísticas por ritmo');
 
 console.log(`Catálogo: ${data.catalog.length} aperturas · Cursos: ${data.courses.length} (${userMoves} jugadas del alumno) · Puzzles: ${data.puzzles.length} · Finales: ${data.endgames.length}`);
 if (errors) { console.error(`${errors} errores`); process.exit(1); }

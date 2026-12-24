@@ -6,6 +6,14 @@
 import { Chess } from 'chess.js';
 import { hasIndexedDb, openIdb, idbGet, idbGetAll, idbPut, idbPutMany, idbClearStores } from './idb';
 
+export type LichessSpeed = 'bullet' | 'blitz' | 'rapid' | 'classical';
+export const LICHESS_SPEEDS: LichessSpeed[] = ['bullet', 'blitz', 'rapid', 'classical'];
+export const SPEED_LABEL: Record<string, string> = {
+  bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rápidas', classical: 'Clásicas',
+};
+export interface SpeedStat { games: number; scorePct: number }
+export type BySpeed = Partial<Record<LichessSpeed, SpeedStat>>;
+
 export interface LichessGame {
   id: string; color: 'w' | 'b'; result: 1 | 0.5 | 0; // desde el usuario
   eco: string; opening: string; speed: string; rating: number; oppRating: number;
@@ -16,6 +24,7 @@ export interface OpeningStat {
   key: string; name: string; eco: string; color: 'w' | 'b';
   games: number; wins: number; draws: number; losses: number; scorePct: number;
   pctOfColor: number; // % de sus partidas con ese color (0-100, 1 decimal)
+  bySpeed: BySpeed;
 }
 export interface LineDeviation { ply: number; played: string; expected: string; count: number; }
 export interface LineStat {
@@ -25,6 +34,7 @@ export interface LineStat {
   scorePct: number;
   lastPlyReachedAvg: number; // semijugadas seguidas de media en las asignadas
   deviations: LineDeviation[]; // del alumno, con conteo, máx. 8
+  bySpeed: BySpeed;
 }
 export interface CourseDeviation extends LineDeviation { lineId: string; line: string; }
 export interface CourseStat {
@@ -33,10 +43,13 @@ export interface CourseStat {
   lastPlyReachedAvg: number;
   deviations: CourseDeviation[]; // del alumno en todo el curso, máx. 12
   lines: LineStat[]; // todas las líneas, ordenadas por gamesMatched desc
+  bySpeed: BySpeed;
 }
 export interface LichessAnalysis {
   user: string; importedAt: number; total: number;
   byColor: Record<'w' | 'b', { games: number; scorePct: number }>;
+  bySpeed: BySpeed;
+  speeds: LichessSpeed[]; // ritmos incluidos en este análisis
   openings: OpeningStat[];
   improve: OpeningStat[]; // juega mucho y rinde peor
   deviations: { course: string; line: string; ply: number; played: string; expected: string; count: number }[];
@@ -52,6 +65,7 @@ export interface LichessImportState {
   complete: boolean; // historial completo descargado alguna vez
   resumable: boolean; // lastCreatedAt es seguro para pedir solo desde ahí (since)
   trimmed: boolean; // el respaldo localStorage recortó partidas viejas
+  speeds?: LichessSpeed[]; // ritmos que cubre la marca de agua
   backend: 'indexeddb' | 'localstorage';
   updatedAt: number;
 }
@@ -201,6 +215,7 @@ async function streamGames(
   user: string,
   opts: {
     max?: number; since?: number; sort?: 'asc' | 'desc'; signal?: AbortSignal;
+    speeds?: LichessSpeed[];
     onGame: (g: LichessGame, downloaded: number, bytesApprox: number) => void | Promise<void>;
   },
 ): Promise<StreamResult> {
@@ -208,7 +223,7 @@ async function streamGames(
   if (!u) throw new Error('Escribe tu usuario de Lichess.');
   if (opts.signal?.aborted) throw abortError();
   const params = new URLSearchParams({
-    rated: 'true', perfType: 'blitz,rapid,classical',
+    rated: 'true', perfType: (opts.speeds?.length ? opts.speeds : LICHESS_SPEEDS).join(','),
     opening: 'true', moves: 'true', tags: 'false', clocks: 'false', evals: 'false',
   });
   if (opts.max != null) params.set('max', String(opts.max));
@@ -285,18 +300,20 @@ async function streamGames(
 /** Compatibilidad: últimas `max` partidas (recientes primero). No guarda nada. */
 export async function fetchLichessGames(
   user: string, max = 300, onProgress?: (n: number) => void, signal?: AbortSignal,
+  speeds: LichessSpeed[] = LICHESS_SPEEDS,
 ): Promise<LichessGame[]> {
   const games: LichessGame[] = [];
   await streamGames(user, {
-    max, signal,
+    max, signal, speeds,
     onGame: (g, n) => { games.push(g); onProgress?.(n); },
   });
-  if (!games.length) throw new Error('No se han encontrado partidas rated de blitz, rápidas o clásicas para ese usuario.');
+  if (!games.length) throw new Error('No se han encontrado partidas rated de los ritmos elegidos para ese usuario.');
   return games;
 }
 
 /**
- * TODAS las partidas rated blitz/rapid/classical, sin max.
+ * TODAS las partidas rated de los ritmos elegidos (por defecto bullet,
+ * blitz, rápidas y clásicas), sin max.
  * Descarga ascendente (viejas → nuevas) guardando progreso cada 1000:
  * si se cancela (signal) o falla a mitad, lo descargado queda guardado
  * y la siguiente llamada reanuda con `since` desde la marca segura.
@@ -308,15 +325,23 @@ export async function fetchAllLichessGames(
   user: string,
   onProgress?: (downloaded: number, info: LichessProgress) => void,
   signal?: AbortSignal,
+  speeds: LichessSpeed[] = LICHESS_SPEEDS,
 ): Promise<FetchAllLichessResult> {
+  const wanted = LICHESS_SPEEDS.filter(x => speeds.includes(x));
+  const useSpeeds = wanted.length ? wanted : LICHESS_SPEEDS;
   const u = user.trim();
   if (!u) throw new Error('Escribe tu usuario de Lichess.');
   const prevState = await readState(u).catch(() => null);
   const existing = prevState ? await loadGamesAsync(u) : [];
   // Reanudar solo si la marca es segura y no se recortó nada al guardar:
   // con recorte, una descarga completa devuelve el total verdadero.
+  // Reanudar solo si la marca cubre todos los ritmos pedidos: si antes se
+  // importó sin bullet, hay que bajar el historial entero para no saltarse
+  // las bullet viejas. Estados antiguos sin speeds cubrían blitz/rapid/classical.
+  const covered = prevState?.speeds ?? ['blitz', 'rapid', 'classical'];
   const resumed = !!prevState && existing.length > 0 && !prevState.trimmed
-    && prevState.resumable && prevState.lastCreatedAt > 0;
+    && prevState.resumable && prevState.lastCreatedAt > 0
+    && useSpeeds.every(x => covered.includes(x));
   const since = resumed ? prevState!.lastCreatedAt : null;
 
   const map = new Map(existing.map(g => [g.id, g]));
@@ -343,7 +368,8 @@ export async function fetchAllLichessGames(
       total: map.size, stored: map.size,
       complete: complete || (!!prevState?.complete && resumed),
       resumable: safe || resumed,
-      trimmed: false, backend: info.backend, updatedAt: Date.now(),
+      trimmed: false, speeds: [...new Set([...(resumed ? covered : []), ...useSpeeds])],
+      backend: info.backend, updatedAt: Date.now(),
     };
     info = await persist(u, batch, [...map.values()], state);
     batch = [];
@@ -351,7 +377,7 @@ export async function fetchAllLichessGames(
 
   try {
     const r = await streamGames(u, {
-      since: since ?? undefined, sort: 'asc', signal,
+      since: since ?? undefined, sort: 'asc', signal, speeds: useSpeeds,
       onGame: async (g, n, bytes) => {
         downloaded = n; bytesApprox = bytes;
         if (g.createdAt < prevStreamAt) ascOrder = false;
@@ -370,7 +396,7 @@ export async function fetchAllLichessGames(
     throw err;
   }
   if (!map.size)
-    throw new Error('No se han encontrado partidas rated de blitz, rápidas o clásicas para ese usuario.');
+    throw new Error('No se han encontrado partidas rated de los ritmos elegidos para ese usuario.');
   await checkpoint(true);
   const games = [...map.values()].sort(byRecent);
   return {
@@ -386,25 +412,44 @@ function family(name: string): string {
   return name.split(':')[0].trim();
 }
 
+function speedAcc() { return new Map<string, { games: number; points: number }>(); }
+function speedAdd(m: Map<string, { games: number; points: number }>, g: LichessGame) {
+  const a = m.get(g.speed) ?? { games: 0, points: 0 };
+  a.games++; a.points += g.result; m.set(g.speed, a);
+}
+function speedDone(m: Map<string, { games: number; points: number }>): BySpeed {
+  const out: BySpeed = {};
+  for (const sp of LICHESS_SPEEDS) {
+    const a = m.get(sp);
+    if (a?.games) out[sp] = { games: a.games, scorePct: r1(100 * a.points / a.games) };
+  }
+  return out;
+}
+
 export function analyzeGames(user: string, games: LichessGame[], courses: any[] = []): LichessAnalysis {
+  const speedMap = speedAcc();
+  const openingSpeeds = new Map<string, ReturnType<typeof speedAcc>>();
   const map = new Map<string, OpeningStat>();
   const byColor: LichessAnalysis['byColor'] = { w: { games: 0, scorePct: 0 }, b: { games: 0, scorePct: 0 } };
   const points: Record<string, number> = { w: 0, b: 0 };
   for (const g of games) {
     byColor[g.color].games++; points[g.color] += g.result;
+    speedAdd(speedMap, g);
     const name = family(g.opening);
     const key = `${g.color}:${name}`;
     const st = map.get(key) ?? {
-      key, name, eco: g.eco, color: g.color, games: 0, wins: 0, draws: 0, losses: 0, scorePct: 0, pctOfColor: 0,
+      key, name, eco: g.eco, color: g.color, games: 0, wins: 0, draws: 0, losses: 0, scorePct: 0, pctOfColor: 0, bySpeed: {},
     };
     st.games++;
+    if (!openingSpeeds.has(key)) openingSpeeds.set(key, speedAcc());
+    speedAdd(openingSpeeds.get(key)!, g);
     if (g.result === 1) st.wins++; else if (g.result === 0.5) st.draws++; else st.losses++;
     map.set(key, st);
   }
   for (const c of ['w', 'b'] as const)
     byColor[c].scorePct = byColor[c].games ? r1(100 * points[c] / byColor[c].games) : 0;
   const openings = [...map.values()].map(st => ({
-    ...st,
+    ...st, bySpeed: speedDone(openingSpeeds.get(st.key) ?? speedAcc()),
     scorePct: r1(100 * (st.wins + st.draws / 2) / st.games),
     pctOfColor: pct(st.games, byColor[st.color].games),
   })).sort((a, b) => b.games - a.games);
@@ -417,10 +462,11 @@ export function analyzeGames(user: string, games: LichessGame[], courses: any[] 
     const lines: any[] = (course.sections ?? []).flatMap((s: any) => s.lines ?? []);
     const color: 'w' | 'b' = course.color === 'b' ? 'b' : 'w';
     const colorGames = byColor[color].games;
+    const courseSpeeds = speedAcc();
     const acc = new Map<string, {
       line: any; games: number; points: number; plySum: number;
-      devs: Map<string, LineDeviation>;
-    }>(lines.map(line => [line.id, { line, games: 0, points: 0, plySum: 0, devs: new Map() }]));
+      devs: Map<string, LineDeviation>; speeds: ReturnType<typeof speedAcc>;
+    }>(lines.map(line => [line.id, { line, games: 0, points: 0, plySum: 0, devs: new Map(), speeds: speedAcc() }]));
     for (const g of games) {
       if (g.color !== color) continue;
       let best: { line: any; common: number } | null = null;
@@ -432,6 +478,7 @@ export function analyzeGames(user: string, games: LichessGame[], courses: any[] 
       if (!best || best.common < MIN_PLIES) continue;
       const a = acc.get(best.line.id)!;
       a.games++; a.points += g.result; a.plySum += best.common;
+      speedAdd(a.speeds, g); speedAdd(courseSpeeds, g);
       const ply = best.common;
       const userPly = (ply % 2 === 0) === (color === 'w');
       if (userPly && ply < best.line.moves.length && ply < g.moves.length) {
@@ -447,6 +494,7 @@ export function analyzeGames(user: string, games: LichessGame[], courses: any[] 
       scorePct: a.games ? r1(100 * a.points / a.games) : 0,
       lastPlyReachedAvg: a.games ? r1(a.plySum / a.games) : 0,
       deviations: [...a.devs.values()].sort((x, y) => y.count - x.count).slice(0, 8),
+      bySpeed: speedDone(a.speeds),
     })).sort((x, y) => y.gamesMatched - x.gamesMatched);
     const matched = lineStats.reduce((n, l) => n + l.gamesMatched, 0);
     const cPoints = [...acc.values()].reduce((n, a) => n + a.points, 0);
@@ -460,7 +508,7 @@ export function analyzeGames(user: string, games: LichessGame[], courses: any[] 
       deviations: [...acc.values()]
         .flatMap(a => [...a.devs.values()].map(d => ({ ...d, lineId: a.line.id, line: a.line.title })))
         .sort((x, y) => y.count - x.count).slice(0, 12),
-      lines: lineStats,
+      lines: lineStats, bySpeed: speedDone(courseSpeeds),
     });
   }
   const deviations = courseStats
@@ -468,7 +516,9 @@ export function analyzeGames(user: string, games: LichessGame[], courses: any[] 
       course: c.course, line: d.line, ply: d.ply, played: d.played, expected: d.expected, count: d.count,
     })))
     .sort((a, b) => b.count - a.count).slice(0, 8);
-  return { user, importedAt: Date.now(), total: games.length, byColor, openings, improve, deviations, courseStats, games };
+  const bySpeed = speedDone(speedMap);
+  return { user, importedAt: Date.now(), total: games.length, byColor, bySpeed,
+    speeds: LICHESS_SPEEDS.filter(sp => bySpeed[sp]), openings, improve, deviations, courseStats, games };
 }
 
 // ---------- resumen síncrono + guardado ----------
@@ -521,6 +571,9 @@ export function loadAnalysis(): LichessAnalysis | null {
     // Normaliza resúmenes guardados por versiones anteriores.
     a.games ??= []; a.openings ??= []; a.improve ??= []; a.deviations ??= []; a.courseStats ??= [];
     a.byColor ??= { w: { games: 0, scorePct: 0 }, b: { games: 0, scorePct: 0 } };
+    a.bySpeed ??= {}; a.speeds ??= LICHESS_SPEEDS.filter(sp => a.bySpeed[sp]);
+    for (const o of [...a.openings, ...a.improve]) o.bySpeed ??= {};
+    for (const c of a.courseStats) { c.bySpeed ??= {}; for (const l of c.lines ?? []) l.bySpeed ??= {}; }
     for (const o of [...a.openings, ...a.improve])
       o.pctOfColor ??= pct(o.games, a.byColor[o.color]?.games ?? 0);
     return a;

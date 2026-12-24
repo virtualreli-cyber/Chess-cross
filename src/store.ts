@@ -13,14 +13,14 @@ export interface Progress {
   lichessUser: string;
   lineState: Record<string, LineState>;
   myOpenings: string[];
-  settings: { sound: boolean; engineAuto: boolean; engineNodes: number };
+  settings: { sound: boolean; engineAuto: boolean; engineNodes: number; lichessSpeeds: string[] };
   resume?: any; // ejercicio a medias, guardado automáticamente
 }
 const KEY = 'chess-cross-progress-v1';
 const blank = (): Progress => ({
   version: 1, srs: {},
   stats: { correct: 0, wrong: 0, puzzlesSolved: 0, puzzlesTried: 0, puzzleRating: 1500, endgamesDone: [], linesDone: [] },
-  days: [], lichessUser: '', lineState: {}, myOpenings: [], settings: { sound: false, engineAuto: true, engineNodes: 600000 },
+  days: [], lichessUser: '', lineState: {}, myOpenings: [], settings: { sound: false, engineAuto: true, engineNodes: 600000, lichessSpeeds: ['bullet', 'blitz', 'rapid', 'classical'] },
 });
 export let progress: Progress = load();
 function load(): Progress {

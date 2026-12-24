@@ -5,7 +5,8 @@ import summaries from './summaries.json';
 import { boardHTML, fenAfter, squareXY } from './board';
 import { engine, ENGINE_INFO } from './engine';
 import { progress, save, streak, dueReviews, srsAnswer, exportProgress, importProgress, markToday, lineState, setLineStage, toggleMyOpening, saveResume, clearResume } from './store';
-import { fetchAllLichessGames, analyzeGames, saveAnalysis, loadAnalysis, clearAllAsync, openingPositions, LichessAnalysis } from './lichess';
+import { fetchAllLichessGames, analyzeGames, saveAnalysis, loadAnalysis, clearAllAsync, openingPositions, LichessAnalysis, LICHESS_SPEEDS, SPEED_LABEL, LichessSpeed } from './lichess';
+import { explainMove } from './explain';
 import './style.css';
 
 const D = data as any;
@@ -1012,11 +1013,14 @@ async function exploreMove(from: string, to: string) {
     const reply = after.bestmove ? new Chess(g2.fen()).move({ from: after.bestmove.slice(0, 2), to: after.bestmove.slice(2, 4), promotion: after.bestmove[4] || 'q' }).san : '';
     Z.game.move(mv.san); Z.last = { from: mv.from, to: mv.to }; queueAnim(mv);
     Z.arrow = reply ? (() => { const r = new Chess(Z.game.fen()).move(reply); return { from: r.from, to: r.to }; })() : null;
-    Z.note = `${mv.san}: ${q} · eval ${myEval.label} para ti${mv.san !== bestSan ? ` · mejor ${bestSan} (${bestEval.label})` : ''}${reply ? ` · respuesta ${reply}` : ''}`;
+    Z.note = explainMove(beforeFen, mv.san, {
+      quality: q, lossCp: Math.max(0, Math.round(loss)),
+      evalLabel: myEval.label, bestSan, bestLabel: bestEval.label, replySan: reply,
+    });
   } catch {
     if (!Z) return;
     Z.game.move(mv.san); Z.last = { from: mv.from, to: mv.to }; queueAnim(mv);
-    Z.note = `${mv.san} jugada. Motor no disponible para valorarla.`;
+    Z.note = explainMove(beforeFen, mv.san) + ' Motor no disponible para valorarla.';
   }
   Z.busy = false; renderExplore();
 }
@@ -1266,6 +1270,16 @@ function catalogMatch(name: string, color: string) {
   const n = name.toLowerCase();
   return D.catalog.find((c: any) => c.color === color && c.name.toLowerCase().split(' ').some((w: string) => w.length > 4 && n.includes(w)));
 }
+function speedChipsHTML() {
+  const on = progress.settings.lichessSpeeds ?? LICHESS_SPEEDS;
+  return `<div class="row chips" aria-label="Ritmos">${LICHESS_SPEEDS.map(sp =>
+    `<button class="chip ${on.includes(sp) ? 'on' : ''}" data-action="lichess-speed" data-v="${sp}">${SPEED_LABEL[sp]}</button>`).join('')}</div>`;
+}
+function bySpeedLine(bySpeed: any) {
+  const parts = LICHESS_SPEEDS.filter(sp => bySpeed?.[sp])
+    .map(sp => `${SPEED_LABEL[sp]} ${bySpeed[sp].games} · ${bySpeed[sp].scorePct}%`);
+  return parts.length ? `<p class="small">${parts.join(' &nbsp;·&nbsp; ')}</p>` : '';
+}
 function lichessHTML() {
   const a: LichessAnalysis | null = loadAnalysis();
   let results = '';
@@ -1276,7 +1290,7 @@ function lichessHTML() {
     const freshB = fresh.filter((c: any) => c.color === 'b').slice(0, 4);
     const table = (rows: any[]) => `<table class="stats"><tr><th>Apertura</th><th class="num">Partidas</th><th class="num">+ = −</th><th class="num">Puntos</th></tr>
       ${rows.map(o => { const c = catalogMatch(o.name, o.color); return `<tr><td>${o.color === 'w' ? '⚪' : '⚫'} ${esc(o.name)} <span class="small">${esc(o.eco)}</span>${c?.course ? ` <button class="chip" data-action="course" data-id="${c.course}">Entrenar</button>` : ''}</td>
-      <td class="num">${o.games}${o.pctOfColor !== undefined ? ` <span class="small">(${o.pctOfColor}%)</span>` : ''}</td><td class="num">${o.wins} ${o.draws} ${o.losses}</td><td class="num"><b>${o.scorePct}%</b></td></tr>`; }).join('')}</table>`;
+      <td class="num">${o.games}${o.pctOfColor !== undefined ? ` <span class="small">(${o.pctOfColor}%)</span>` : ''}${o.bySpeed ? `<br><span class="small">${LICHESS_SPEEDS.filter(sp => o.bySpeed[sp]).map(sp => `${SPEED_LABEL[sp]} ${o.bySpeed[sp].games}`).join(' · ')}</span>` : ''}</td><td class="num">${o.wins} ${o.draws} ${o.losses}</td><td class="num"><b>${o.scorePct}%</b></td></tr>`; }).join('')}</table>`;
     const best = [...a.openings].filter(o => o.games >= 5).sort((x, y) => y.scorePct - x.scorePct)[0];
     const worstO = a.improve[0];
     results = `
@@ -1287,6 +1301,7 @@ function lichessHTML() {
         <div class="card stat"><b>${a.byColor.w.scorePct}%</b><span>con blancas · ${a.byColor.w.games} partidas</span></div>
         <div class="card stat"><b>${a.byColor.b.scorePct}%</b><span>con negras · ${a.byColor.b.games} partidas</span></div>
       </div>
+      ${bySpeedLine(a.bySpeed)}
       ${best ? `<p>✅ <b>Lo que mejor te va:</b> ${esc(best.name)} (${best.scorePct}% en ${best.games} partidas).</p>` : ''}
       ${worstO ? `<p>📉 <b>Lo primero a mejorar:</b> ${esc(worstO.name)} (${worstO.scorePct}% en ${worstO.games} partidas). Es donde más puntos se te escapan.</p>` : ''}
       ${a.deviations.length ? `<p>🧭 <b>Desvíos de tus líneas:</b> en ${a.deviations.reduce((n, d) => n + d.count, 0)} partidas te saliste de lo entrenado. Abajo tienes el detalle jugada a jugada.</p>` : ''}
@@ -1303,7 +1318,8 @@ function lichessHTML() {
     ${engineSampleMsg ? `<div class="feedback">${engineSampleMsg}</div>` : ''}`;
   }
   return `<div class="card">
-    <p class="small">Importa tus partidas públicas de Lichess <b>desde aquí, tú mismo</b>: sin contraseña, solo tu usuario. Se descargan <b>todas</b> tus partidas rated de blitz, rápidas y clásicas y se analizan en este dispositivo. Si ya importaste, solo baja las nuevas.</p>
+    <p class="small">Importa tus partidas públicas de Lichess <b>desde aquí, tú mismo</b>: sin contraseña, solo tu usuario. Se descargan <b>todas</b> tus partidas rated de los ritmos marcados y se analizan en este dispositivo. Si ya importaste, solo baja las nuevas.</p>
+    ${speedChipsHTML()}
     <label class="small">Tu usuario de Lichess
       <input class="search" id="lichess-user" value="${esc(progress.lichessUser)}" placeholder="usuario" autocomplete="off"></label>
     <div class="row"><button class="btn primary" data-action="lichess-import" ${lichessBusy ? 'disabled' : ''}>⬇ Importar todas y analizar</button>
@@ -1342,7 +1358,7 @@ function viewMas() {
   </div>
   <h3 class="sec">Acerca de</h3>
   <div class="card small">
-    <p><b>Chess Cross</b> v1.0 · PWA instalable y offline.</p>
+    <p><b>Chess Cross</b> v1.1 · PWA instalable y offline.</p>
     <p>Motor: ${ENGINE_INFO}. Stockfish es software libre GPL-3.0; el texto de la licencia va en <span class="mono">engine/GPL-3.0.txt</span> y el código fuente está en github.com/nmrugg/stockfish.js y github.com/official-stockfish/Stockfish.</p>
     <p>Reglas: chess.js (BSD-2-Clause). Piezas: conjunto cburnett de Colin M.L. Burnett (SVG de Lichess), usado bajo licencia BSD. Tablero, cursos y explicaciones: propios. Sin marca ni contenidos de Lotus Chess.</p>
   </div>`);
@@ -1474,23 +1490,33 @@ app.addEventListener('click', async (e) => {
   else if (a === 'engine-toggle' && A) { progress.settings.engineAuto = !progress.settings.engineAuto; save(); if (progress.settings.engineAuto) runEngine(); else { engine.cancel(); A.running = false; } renderAnalysis(); }
   else if (a === 'engine-nodes' && A) { progress.settings.engineNodes = +el.dataset.n!; save(); renderAnalysis(); if (progress.settings.engineAuto) runEngine(); }
   else if (a === 'analyze' && A) { engine.cancel(); runEngine(); }
+  else if (a === 'lichess-speed') {
+    const sp = el.dataset.v!;
+    const cur = progress.settings.lichessSpeeds ?? [...LICHESS_SPEEDS];
+    progress.settings.lichessSpeeds = cur.includes(sp)
+      ? (cur.length > 1 ? cur.filter(x => x !== sp) : cur)
+      : LICHESS_SPEEDS.filter(x => cur.includes(x) || x === sp);
+    save(); viewMas();
+  }
   else if (a === 'lichess-import') {
     const user = (document.getElementById('lichess-user') as HTMLInputElement).value.trim();
     progress.lichessUser = user; save();
     lichessBusy = true; lichessPct = 2; lichessMsg = 'Conectando con Lichess…'; viewMas();
     lichessAbort = new AbortController();
     try {
+      const speeds = LICHESS_SPEEDS.filter(sp => (progress.settings.lichessSpeeds ?? LICHESS_SPEEDS).includes(sp));
       const r = await fetchAllLichessGames(user, (n, info) => {
         lichessPct = Math.min(95, 2 + Math.round(93 * n / Math.max(300, info.total || n)));
         lichessMsg = info.resumed ? `Actualizando… ${n} nuevas` : `Descargando todas tus partidas… ${n}`;
         const m = document.getElementById('lichess-msg'); if (m) m.textContent = lichessMsg;
         const bar = document.querySelector('.progressbar i') as HTMLElement | null; if (bar) bar.style.width = lichessPct + '%';
-      }, lichessAbort.signal);
-      lichessMsg = `Analizando ${r.total} partidas en tu dispositivo…`; viewMas();
-      const analysis = analyzeGames(user, r.games, D.courses);
+      }, lichessAbort.signal, speeds);
+      const chosen = r.games.filter(g => speeds.includes(g.speed as LichessSpeed));
+      lichessMsg = `Analizando ${chosen.length} partidas en tu dispositivo…`; viewMas();
+      const analysis = analyzeGames(user, chosen, D.courses);
       saveAnalysis(analysis); markToday();
       const mb = (r.bytesApprox / 1048576).toFixed(1);
-      lichessMsg = `✅ ${r.total} partidas importadas (${mb} MB en este dispositivo${r.trimmed ? `, guardadas ${r.stored} por espacio` : ''}).`;
+      lichessMsg = `✅ ${chosen.length} partidas importadas (${mb} MB en este dispositivo${r.trimmed ? `, guardadas ${r.stored} por espacio` : ''}).`;
     } catch (err: any) {
       lichessMsg = err?.name === 'AbortError'
         ? 'Importación cancelada. Lo descargado queda guardado y se reanuda donde iba.'

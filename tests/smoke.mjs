@@ -178,6 +178,35 @@ check('Más: stats, importación Lichess real y exportar',
   !!doc.querySelector('[data-action="lichess-import"]') &&
   doc.body.textContent.includes('Exportar progreso'));
 
+check('Lichess incluye bullet por defecto, con selector de ritmos',
+  !!doc.querySelector('[data-action="lichess-speed"][data-v="bullet"].on') &&
+  !!doc.querySelector('[data-action="lichess-speed"][data-v="blitz"].on') &&
+  doc.body.textContent.includes('Bullet'));
+click(doc.querySelector('[data-action="lichess-speed"][data-v="bullet"]'));
+check('Selector de ritmos: bullet se puede desmarcar',
+  !doc.querySelector('[data-action="lichess-speed"][data-v="bullet"].on'));
+click(doc.querySelector('[data-action="lichess-speed"][data-v="bullet"]'));
+check('Selector de ritmos: bullet vuelve a estar marcado',
+  !!doc.querySelector('[data-action="lichess-speed"][data-v="bullet"].on'));
+
+// Investigar: explicación en prosa
+click(doc.querySelector('[data-tab="aperturas"]'));
+click([...doc.querySelectorAll('.card.opening')].find(e => e.textContent.includes('Italiana')));
+click(doc.querySelector('[data-action="train"][data-mode="guided"]'));
+click(doc.querySelector('[data-action="explore"]'));
+check('Investigar abre con tablero', !!doc.querySelector('#board .board') && !!doc.querySelector('[data-action="explore-reset"]'));
+click(doc.querySelector('[data-square="e2"]')); click(doc.querySelector('[data-square="e4"]'));
+await sleep(500);
+check('Investigar explica en prosa (centro, no solo números)',
+  doc.body.textContent.includes('ocupa el centro'));
+click(doc.querySelector('[data-square="e7"]')); click(doc.querySelector('[data-square="e5"]'));
+await sleep(500);
+check('Investigar: la respuesta rival también se explica',
+  doc.querySelector('.explore-note').textContent.length > 30);
+click(doc.querySelector('[data-action="explore-back"]'));
+click(doc.querySelector('[data-action="exit-ask"]'));
+click(doc.querySelector('[data-action="exit-confirm"]'));
+
 // Test general mezclado desde Hoy
 click(doc.querySelector('[data-tab="hoy"]'));
 check('Botón de test general en Hoy', !!doc.querySelector('[data-action="mixed-test"]'));
