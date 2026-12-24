@@ -315,3 +315,49 @@ main.immersive{padding-bottom:104px}
 .lesson-top{height:68px;min-height:68px;overflow:hidden}
 .lesson-title{height:3.4em;min-height:3.4em;font-size:.98rem;line-height:1.15;overflow:hidden}
 .banner-slot{display:none}
+
+/* v1.3: sin estrellitas sobre el tablero; móvil proporcionado y centrado;
+   líneas orgánicas (tablero arriba, texto y botones a todo el ancho). */
+html,body{max-width:100%;overflow-x:hidden}
+img{max-width:100%}
+.boardwrap{width:100%;max-width:min(100%,520px);margin-left:auto;margin-right:auto}
+.analysiswrap{max-width:100%}
+.boardwrap.lesson-board{width:100%;max-width:min(100%,600px,calc(100dvh - 330px));min-width:0;margin-left:auto;margin-right:auto}
+.line-entry{display:flex;flex-direction:column;gap:12px;padding:14px}
+.line-board{display:flex;justify-content:center}
+.line-board .board.mini{width:min(240px,72vw)}
+.line-body{width:100%;min-width:0}
+.line-body .row{margin:10px 0 0}
+.line-body .row .btn{flex:1;min-width:0}
+.pathrow{flex-direction:column;gap:8px}
+.pathrow.right{flex-direction:column}
+.pathrow .node{width:48px;height:48px;font-size:1.3rem}
+.path::before{display:none}
+.pathrow .card{width:100%}
+.actionbar{gap:8px;padding-left:10px;padding-right:10px}
+.actionbar .btn{min-width:0;white-space:normal}
+.iconbtn:disabled{opacity:.35}
+@media (max-width:480px){
+  main{padding:12px 12px 104px}
+  main.immersive{padding:8px 8px 96px}
+  h1{font-size:1.28rem} h2{font-size:1.15rem}
+  .logo{width:40px;height:40px;font-size:24px;border-radius:13px}
+  .hero{padding:16px;border-radius:20px}
+  .card{padding:14px;border-radius:18px}
+  .btn{padding:11px 13px;font-size:.96rem;min-height:48px;border-radius:14px}
+  .chip{padding:8px 13px;font-size:.92rem}
+  .iconbtn{width:42px;height:42px;border-radius:12px}
+  .star{width:38px;height:38px}
+  .bigcard{flex-basis:196px;padding:12px}
+  .addcard{min-height:220px}
+  .card.opening{flex-direction:column;align-items:stretch;gap:10px}
+  .card.opening .board.mini{width:min(190px,60vw);margin:0 auto}
+  .card.opening .star{align-self:flex-end;margin-top:-46px}
+  .grid2{gap:10px}
+  .counters b{font-size:1.25rem}
+  .lesson-phrase{font-size:1rem}
+  .actionbar{min-height:78px}
+}
+@media (max-height:700px){
+  .boardwrap.lesson-board{max-width:min(100%,calc(100dvh - 300px))}
+}

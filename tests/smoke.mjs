@@ -36,9 +36,9 @@ check('Rangos Inicial→Leyenda y pestañas Curso/Trampas/Variantes',
   !!doc.querySelector('[data-action="course-tab"][data-v="variantes"]') &&
   doc.body.textContent.includes('Camino futuro'));
 click(doc.querySelector('[data-action="course-tab"][data-v="variantes"]'));
-check('Variantes con mini-tableros', doc.querySelectorAll('.card.opening.variant .board.mini').length >= 4);
+check('Variantes con mini-tableros', doc.querySelectorAll('.card.line-entry.variant .line-board .board.mini').length >= 4 && !!doc.querySelector('.line-entry .line-body .row .btn'));
 click(doc.querySelector('[data-action="course-tab"][data-v="trampas"]'));
-check('Trampas con líneas castigo', doc.querySelectorAll('.card.opening.trap').length === 2 && doc.body.textContent.includes('Evans'));
+check('Trampas con líneas castigo', doc.querySelectorAll('.card.line-entry.trap').length === 2 && doc.body.textContent.includes('Evans'));
 click(doc.querySelector('[data-action="course-tab"][data-v="curso"]'));
 
 // Aprender por tramos: flecha + explicación breve, sin textos meta
@@ -47,7 +47,7 @@ check('Lección inmersiva: tablero grande, progreso fino, evaluación, sin nav n
   !doc.body.textContent.includes('Aprender guiado') && !doc.body.textContent.includes('La jugada es') &&
   !doc.querySelector('[data-action="guided-next"]') && !!doc.querySelector('.arrows') &&
   !!doc.querySelector('.lesson-board') && !!doc.querySelector('.lesson-progress') &&
-  doc.body.textContent.includes('Evaluación') && !doc.querySelector('nav.bottom') && !!doc.querySelector('.actionbar') && !!doc.querySelector('[data-action="explore"]') && doc.body.textContent.includes('🔥'));
+  doc.body.textContent.includes('Evaluación') && !doc.querySelector('nav.bottom') && !!doc.querySelector('.actionbar') && !!doc.querySelector('[data-action="explore"]') && !!doc.querySelector('[data-action="train-back"]'));
 check('Lección: sin banner que ocupe espacio; contadores reservados bajo el tablero',
   !doc.querySelector('.banner') && !doc.querySelector('.banner-slot') && !!doc.querySelector('.counters-slot'));
 check('Guardado automático del ejercicio a medias', !!JSON.parse(window.localStorage.getItem('chess-cross-progress-v1')).resume);
@@ -65,6 +65,17 @@ check('Movimiento sin parpadeo: una sola pieza, sin clon ni ocultación',
   e4imgs.length === 1 && !doc.querySelector('.anim-piece') &&
   e4imgs[0].style.visibility !== 'hidden' && doc.querySelectorAll('#board img.piece-img').length === 32);
 check('Resaltado salida/llegada del rival (e7→e5)', doc.querySelector('.sq.last-from')?.dataset.sq === 'e7' && doc.querySelector('.sq.last-to')?.dataset.sq === 'e5');
+check('Sin estrellitas sobre el tablero tras jugada clave', !doc.querySelector('.sparkles') && !doc.body.textContent.includes('✨'));
+click(doc.querySelector('[data-square="e4"]')); click(doc.querySelector('[data-square="d5"]'));
+check('Tocar el tablero sin jugar no saca estrellitas', !doc.querySelector('.sparkles'));
+// Volver atrás jugada a jugada y regresar al punto actual sin perder progreso
+click(doc.querySelector('[data-action="train-back"]'));
+check('Atrás en la línea: se ve la posición anterior (1. e4)', doc.body.textContent.includes('1. e4') && !!doc.querySelector('[data-action="train-forward"]'));
+click(doc.querySelector('[data-action="train-back"]'));
+check('Atrás otra vez: posición inicial', doc.body.textContent.includes('Posición inicial') && doc.querySelector('[data-action="train-back"]').disabled);
+click(doc.querySelector('[data-action="train-forward"]'));
+click(doc.querySelector('[data-action="train-live"]'));
+check('Al punto actual: sigue la lección donde iba', !!doc.querySelector('[data-action="explore"]') && doc.querySelector('.sq.last-to')?.dataset.sq === 'e5');
 // Tramos de 4: aprender -> repetir acumulado, hasta la línea completa (15 jugadas)
 const playRange = async (from, to) => { for (let i = from; i < to; i++) await play(userMoves[i][0], userMoves[i][1]); };
 await playRange(1, 4);
@@ -205,6 +216,20 @@ click(doc.querySelector('[data-square="e7"]')); click(doc.querySelector('[data-s
 await sleep(500);
 check('Investigar: la respuesta rival también se explica',
   doc.querySelector('.explore-note').textContent.length > 30);
+click(doc.querySelector('[data-action="explore-undo"]'));
+check('Investigar: atrás una jugada', doc.querySelector('.explore-note').textContent.includes('centro'));
+click(doc.querySelector('[data-action="explore-undo"]'));
+check('Investigar: atrás hasta el inicio', doc.body.textContent.includes('Mueve cualquier pieza'));
+click(doc.querySelector('[data-action="explore-redo"]'));
+check('Investigar: adelante recupera la rama', doc.querySelector('.explore-note').textContent.includes('centro'));
+// Otra rama desde aquí sin perder la anterior
+click(doc.querySelector('[data-square="c7"]')); click(doc.querySelector('[data-square="c5"]'));
+await sleep(500);
+check('Investigar: rama nueva desde un nodo anterior', doc.querySelector('.explore-note').textContent.length > 20);
+click(doc.querySelector('[data-action="explore-undo"]'));
+click(doc.querySelector('[data-square="e7"]')); click(doc.querySelector('[data-square="e5"]'));
+await sleep(300);
+check('Investigar: la rama anterior se recupera al repetir la jugada', doc.querySelector('.explore-note').textContent.length > 30);
 click(doc.querySelector('[data-action="explore-back"]'));
 click(doc.querySelector('[data-action="exit-ask"]'));
 click(doc.querySelector('[data-action="exit-confirm"]'));
