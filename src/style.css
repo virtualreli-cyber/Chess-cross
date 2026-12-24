@@ -178,3 +178,11 @@ main.view-enter>*{animation:rise .25s ease both}
   .celebrate,main.view-enter>*{animation:none}
   .btn,.chip,.card.opening,.node{transition:none}
 }
+
+/* v0.6: tramos y libro de lectura */
+.chunks{display:flex;gap:8px;justify-content:center;margin:6px 0 2px}
+.chunkdot{width:34px;height:10px;border-radius:999px;background:#f3e5c8}
+.chunkdot.on{background:var(--orange)}
+.chunkdot.repeat{background:var(--plum2)}
+.chunkdot.done{background:var(--green)}
+.book .booktext{min-height:5.5em}

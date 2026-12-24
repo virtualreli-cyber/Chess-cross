@@ -22,53 +22,60 @@ check('Piezas SVG cburnett en mini-tableros', !!doc.querySelector('img.piece-img
 click([...doc.querySelectorAll('.card.opening')].find(e => e.textContent.includes('Italiana')));
 check('Curso Italiana con método Aprender/Practicar', doc.body.textContent.includes('Giuoco Pianissimo') && doc.body.textContent.includes('Aprender') && doc.body.textContent.includes('Practicar'));
 
-// Modo guiado: flecha + explicación, sin castigo
+// Aprender por tramos: flecha + explicación breve, sin textos meta
 click(doc.querySelector('[data-action="train"][data-mode="guided"]'));
-check('Modo guiado claro en UI con flecha', doc.body.textContent.includes('Aprender guiado') && !!doc.querySelector('.arrows') && doc.body.textContent.includes('La jugada es'));
+check('Sin textos meta ni botón de hacerla por mí',
+  !doc.body.textContent.includes('Aprender guiado') && !doc.body.textContent.includes('La jugada es') &&
+  !doc.querySelector('[data-action="guided-next"]') && !!doc.querySelector('.arrows') &&
+  doc.querySelectorAll('.chunkdot').length === 3);
 click(doc.querySelector('[data-square="d2"]'));
 click(doc.querySelector('[data-square="d4"]'));
-check('Fallo guiado sin castigo', doc.body.textContent.includes('sin prisa'));
+check('Fallo al aprender sin castigo', doc.body.textContent.includes('no es de esta línea'));
 let saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1') ?? '{"srs":{}}');
-check('Fallo guiado NO entra en SRS', !Object.values(saved.srs ?? {}).some(r => r.lapses >= 1));
-click(doc.querySelector('[data-square="e2"]'));
-click(doc.querySelector('[data-square="e4"]'));
-// Sin parpadeo: una sola pieza en destino, deslizándose sobre su propio nodo,
-// sin clones .anim-piece ni pieza oculta.
+check('Fallo al aprender NO entra en SRS', !Object.values(saved.srs ?? {}).some(r => r.lapses >= 1));
+const play = async (from, to) => { click(doc.querySelector(`[data-square="${from}"]`)); click(doc.querySelector(`[data-square="${to}"]`)); await sleep(650); };
+await play('e2', 'e4');
 const e4imgs = doc.querySelectorAll('[data-sq="e4"] img.piece-img');
 check('Movimiento sin parpadeo: una sola pieza, sin clon ni ocultación',
-  e4imgs.length === 1 && e4imgs[0].classList.contains('sliding') &&
-  !doc.querySelector('.anim-piece') && e4imgs[0].style.visibility !== 'hidden' &&
-  doc.querySelectorAll('#board img.piece-img').length === 32);
-await sleep(700);
-check('Guiado avanza y rival responde', doc.body.textContent.includes('Paso 3 de'));
+  e4imgs.length === 1 && !doc.querySelector('.anim-piece') &&
+  e4imgs[0].style.visibility !== 'hidden' && doc.querySelectorAll('#board img.piece-img').length === 32);
 check('Resaltado salida/llegada del rival (e7→e5)', doc.querySelector('.sq.last-from')?.dataset.sq === 'e7' && doc.querySelector('.sq.last-to')?.dataset.sq === 'e5');
-for (let i = 0; i < 40 && !doc.body.textContent.includes('Practicarla ahora'); i++) {
-  const btn = doc.querySelector('[data-action="guided-next"]');
-  if (btn) click(btn);
-  await sleep(550);
-}
-check('Línea guiada completada y ofrece practicar', doc.body.textContent.includes('Línea aprendida guiada') && doc.body.textContent.includes('Practicarla ahora'));
+// Tramo 1: Nf3, Bc4, c3 -> repetir tramo sin flecha
+await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
+check('Tras el tramo, repetición sin flecha', !doc.querySelector('.arrows') && !!doc.querySelector('.chunkdot.repeat'));
+await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
+// Tramo 2 guiado y repetición acumulada
+check('Segundo tramo con flecha', !!doc.querySelector('.arrows'));
+await play('d2', 'd3'); await play('c4', 'b3'); await play('e1', 'g1'); await play('f1', 'e1');
+await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
+await play('d2', 'd3'); await play('c4', 'b3'); await play('e1', 'g1'); await play('f1', 'e1');
+// Tramo 3 guiado y repetición completa
+await play('h2', 'h3'); await play('b1', 'd2'); await play('d2', 'f1'); await play('e4', 'd5');
+await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
+await play('d2', 'd3'); await play('c4', 'b3'); await play('e1', 'g1'); await play('f1', 'e1');
+await play('h2', 'h3'); await play('b1', 'd2'); await play('d2', 'f1'); await play('e4', 'd5');
+check('Línea aprendida por tramos y ofrece practicar', doc.body.textContent.includes('Línea aprendida') && doc.body.textContent.includes('Practicarla ahora'));
 check('Fin de lección conserva el tablero con la posición final', !!doc.querySelector('#board .board:not(.mini)') && doc.body.textContent.includes('Posición final') && !!doc.querySelector('[data-action="analysis-fen"]') && !!doc.querySelector('.sq.last-to'));
 saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
 check('Estado línea = guiada', Object.values(saved.lineState ?? {}).some(s => s.stage === 'guiada'));
 
 // Modo práctica: de memoria, fallo -> flecha + SRS
 click([...doc.querySelectorAll('[data-action="train"]')].find(e => e.textContent.includes('Practicarla ahora')));
-check('Modo práctica claro sin flecha previa', doc.body.textContent.includes('Practicar de memoria') && !doc.querySelector('.arrows'));
+check('Práctica sin flecha previa ni textos meta', !doc.querySelector('.arrows') && !doc.body.textContent.includes('Practicar de memoria'));
 click(doc.querySelector('[data-square="e2"]'));
 click(doc.querySelector('[data-square="e4"]'));
 await sleep(700);
-check('Práctica: jugada correcta aceptada', doc.body.textContent.includes('Jugada 3 de'));
+check('Práctica: jugada correcta aceptada', doc.querySelector('.sq.last-to')?.dataset.sq === 'e5');
 click(doc.querySelector('[data-square="d2"]'));
 click(doc.querySelector('[data-square="d4"]'));
-check('Fallo en práctica muestra flecha y explicación', doc.body.textContent.includes('no forma parte de esta apertura') && !!doc.querySelector('.arrows'));
+check('Fallo en práctica muestra flecha y explicación', doc.body.textContent.includes('no es de esta línea') && !!doc.querySelector('.arrows'));
 saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
 check('Error de práctica guardado en SRS', Object.values(saved.srs).some(r => r.lapses === 1));
 click(doc.querySelector('[data-action="retry"]'));
 click(doc.querySelector('[data-square="g1"]'));
 click(doc.querySelector('[data-square="f3"]'));
 await sleep(700);
-check('Tras repetir, la línea avanza', doc.body.textContent.includes('Jugada 5 de'));
+check('Tras repetir, la línea avanza', doc.querySelector('.sq.last-to')?.dataset.sq === 'c6');
 
 // Libro + alternativa válida + Mis aperturas + análisis
 click(doc.querySelector('[data-action="course"]'));
@@ -76,21 +83,21 @@ check('Camino con nodos en el curso', !!doc.querySelector('.path .node'));
 click(doc.querySelector('[data-action="my-toggle"]'));
 saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
 check('Mis aperturas guarda la Italiana', (saved.myOpenings ?? []).includes('italiana'));
-click(doc.querySelector('[data-action="train"][data-mode="guided"]'));
-click(doc.querySelector('[data-action="book-toggle"]'));
-await sleep(300);
-check('Libro jugada a jugada con texto progresivo', doc.body.textContent.includes('El libro de la línea') && doc.querySelector('#book-text').textContent.length > 10);
+click(doc.querySelector('[data-action="book-open"]'));
+check('Libro modo lectura con Continuar', !!doc.querySelector('[data-action="book-next"]') && doc.body.textContent.includes('Continuar'));
 click(doc.querySelector('[data-action="book-next"]'));
-check('Libro avanza de jugada', doc.body.textContent.includes('1… e5'));
-click(doc.querySelector('[data-square="e2"]')); click(doc.querySelector('[data-square="e4"]'));
-await sleep(700);
-click(doc.querySelector('[data-square="g1"]')); click(doc.querySelector('[data-square="f3"]'));
-await sleep(700);
-click(doc.querySelector('[data-square="f1"]')); click(doc.querySelector('[data-square="c4"]'));
-await sleep(700);
+await sleep(400);
+check('Libro muestra la jugada y explicación profunda', doc.body.textContent.includes('1. e4') && doc.querySelector('#book-text').textContent.length > 40 && doc.querySelector('.sq.last-to')?.dataset.sq === 'e4');
+click(doc.querySelector('[data-sq="e2"]'));
+check('En el libro no se mueven piezas', !doc.querySelector('.sq.sel'));
+click(doc.querySelector('[data-action="book-prev"]'));
+check('Libro vuelve atrás', !!doc.querySelector('[data-action="book-next"]'));
+click(doc.querySelector('[data-action="course"]'));
+click(doc.querySelector('[data-action="train"][data-mode="guided"]'));
+await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4');
 // En ply 6 la principal es c3; d3 es alternativa buena -> oferta de cambio
 click(doc.querySelector('[data-square="d2"]')); click(doc.querySelector('[data-square="d3"]'));
-check('Alternativa válida valorada y oferta de cambio', doc.body.textContent.includes('es una jugada de esta apertura') && !!doc.querySelector('[data-action="alt-accept"]'));
+check('Alternativa válida valorada y oferta de cambio', doc.body.textContent.includes('buena') && !!doc.querySelector('[data-action="alt-accept"]'));
 click(doc.querySelector('[data-action="alt-accept"]'));
 await sleep(700);
 check('Cambio de línea aceptado y rival responde', doc.body.textContent.includes('vía d3'));
