@@ -17,10 +17,25 @@ const check = (name, cond) => { console.log(cond ? '✓' : '✗', name); if (!co
 
 check('Hoy carga con sesión guiada', doc.body.textContent.includes('Entrenamiento de hoy'));
 click(doc.querySelector('[data-tab="aperturas"]'));
-check('Catálogo con 24 aperturas y mini-tableros', doc.querySelectorAll('.card.opening').length === 24 && doc.querySelectorAll('.board.mini').length === 24);
+check('Aperturas Blancas/Negras con tarjetas grandes y + Añadir apertura',
+  doc.body.textContent.includes('Con blancas') && doc.body.textContent.includes('Con negras') &&
+  doc.querySelectorAll('[data-action="add-opening"]').length === 2 &&
+  doc.body.textContent.includes('Añadir apertura'));
+click(doc.querySelector('[data-action="add-opening"]'));
+check('Catálogo de blancas con mini-tableros tras + Añadir', doc.querySelectorAll('.card.opening').length === 10 && doc.querySelectorAll('.board.mini').length >= 10);
 check('Piezas SVG cburnett en mini-tableros', !!doc.querySelector('img.piece-img[src*="piece/"]'));
 click([...doc.querySelectorAll('.card.opening')].find(e => e.textContent.includes('Italiana')));
-check('Curso Italiana con método Aprender/Practicar', doc.body.textContent.includes('Giuoco Pianissimo') && doc.body.textContent.includes('Aprender') && doc.body.textContent.includes('Practicar'));
+check('Curso Italiana con método Aprender/Practicar', doc.body.textContent.includes('Aprender') && doc.body.textContent.includes('Practicar'));
+check('Rangos Inicial→Leyenda y pestañas Curso/Trampas/Variantes',
+  ['Inicial','Principiante','Novato','Aprendiz','Hábil','Graduado','Experto','Maestro','Gran Maestro','Leyenda'].every(r => doc.body.textContent.includes(r)) &&
+  !!doc.querySelector('[data-action="course-tab"][data-v="trampas"]') &&
+  !!doc.querySelector('[data-action="course-tab"][data-v="variantes"]') &&
+  doc.body.textContent.includes('Camino futuro'));
+click(doc.querySelector('[data-action="course-tab"][data-v="variantes"]'));
+check('Variantes con mini-tableros', doc.querySelectorAll('.card.opening.variant .board.mini').length >= 4);
+click(doc.querySelector('[data-action="course-tab"][data-v="trampas"]'));
+check('Trampas con líneas castigo', doc.querySelectorAll('.card.opening.trap').length === 2 && doc.body.textContent.includes('Evans'));
+click(doc.querySelector('[data-action="course-tab"][data-v="curso"]'));
 
 // Aprender por tramos: flecha + explicación breve, sin textos meta
 click(doc.querySelector('[data-action="train"][data-mode="guided"]'));
@@ -28,7 +43,7 @@ check('Lección inmersiva: tablero grande, progreso fino, evaluación, sin nav n
   !doc.body.textContent.includes('Aprender guiado') && !doc.body.textContent.includes('La jugada es') &&
   !doc.querySelector('[data-action="guided-next"]') && !!doc.querySelector('.arrows') &&
   !!doc.querySelector('.lesson-board') && !!doc.querySelector('.lesson-progress') &&
-  doc.body.textContent.includes('Evaluación') && !doc.querySelector('nav.bottom'));
+  doc.body.textContent.includes('Evaluación') && !doc.querySelector('nav.bottom') && !!doc.querySelector('.lupa') && doc.body.textContent.includes('🔥'));
 click(doc.querySelector('[data-square="d2"]'));
 click(doc.querySelector('[data-square="d4"]'));
 await sleep(300);
@@ -142,7 +157,7 @@ click(doc.querySelector('[data-action="puzzle"]'));
 click(doc.querySelector('[data-square="d1"]'));
 click(doc.querySelector('[data-square="d8"]'));
 check('Puzzle de mate resuelto', doc.body.textContent.includes('Resuelto'));
-check('Puzzle: tablero se queda y resaltado d1→d8', !!doc.querySelector('#board .board') && doc.querySelector('.sq.last-from')?.dataset.sq === 'd1' && doc.querySelector('.sq.last-to')?.dataset.sq === 'd8');
+check('Puzzle: tablero se queda, resaltado d1→d8 y analizar posición final', !!doc.querySelector('#board .board') && doc.querySelector('.sq.last-from')?.dataset.sq === 'd1' && doc.querySelector('.sq.last-to')?.dataset.sq === 'd8' && !!doc.querySelector('[data-action="analysis-current"]'));
 click(doc.querySelector('[data-tab="finales"]'));
 check('6 finales listados', doc.querySelectorAll('.card.opening').length === 6);
 click(doc.querySelector('[data-tab="mas"]'));

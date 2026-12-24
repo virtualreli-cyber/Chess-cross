@@ -135,23 +135,42 @@ function viewHoy() {
 }
 
 /* ---------- APERTURAS ---------- */
-let catalogQuery = '', catalogColor = 'all';
+let catalogQuery = '', catalogColor = 'all', showCatalog = false;
+function bigOpeningCard(c: any) {
+  const course = c.course ? courseById(c.course) : null;
+  const pct = course ? coursePct(course) : 0;
+  return `<article class="bigcard" data-action="opening" data-id="${c.id}">
+    <h4>${esc(c.name)}</h4>
+    ${boardHTML(fenAfter(c.moves), { mini: true, orientation: c.color })}
+    <p class="meta">${c.eco} · ${c.level}</p>
+    ${course ? `${progressBar(pct)}<span class="small">${pct}% del camino</span>` : '<span class="badge">Idea · curso en próxima fase</span>'}
+    ${starBtn(c.course ?? c.id)}</article>`;
+}
 function viewAperturas() {
   const list = D.catalog.filter((c: any) =>
     (catalogColor === 'all' || c.color === catalogColor) &&
     (c.name + c.eco).toLowerCase().includes(catalogQuery.toLowerCase()));
   const mine = D.catalog.filter((c: any) => progress.myOpenings.includes(c.id) || (c.course && progress.myOpenings.includes(c.course)));
+  const section = (color: string, title: string) => {
+    const cards = mine.filter((c: any) => c.color === color);
+    return `<h3 class="sec">${title}</h3><div class="carousel">
+      ${cards.map((c: any) => bigOpeningCard(c)).join('')}
+      <button class="bigcard addcard" data-action="add-opening" data-color="${color}">
+        <span class="plus">+</span><b>Añadir apertura</b>
+        <span class="small">Del catálogo a Mis aperturas</span></button></div>`;
+  };
   render(`${header('Aperturas', '⭐ Mis aperturas y catálogo completo')}
-  ${mine.length ? `<h3 class="sec">⭐ Mis aperturas</h3><div class="cards">${mine.map((c: any) => openingCard(c)).join('')}</div>` : '<p class="small">Toca la ☆ de una apertura para guardarla en <b>Mis aperturas</b> y seguirla desde aquí.</p>'}
-  <h3 class="sec">Catálogo</h3>
+  ${section('w', '⚪ Con blancas')}
+  ${section('b', '⚫ Con negras')}
+  ${showCatalog ? `<h3 class="sec" id="catalogo">Catálogo</h3>
   <input class="search" id="q" type="search" placeholder="Buscar apertura o ECO…" value="${esc(catalogQuery)}">
   <div class="row chips">
     ${[['all', 'Todas'], ['w', 'Con blancas'], ['b', 'Con negras']].map(([v, l]) =>
       `<button class="chip ${catalogColor === v ? 'on' : ''}" data-action="catcolor" data-v="${v}">${l}</button>`).join('')}
   </div>
-  <div class="cards">${list.map((c: any) => openingCard(c)).join('') || '<p class="small">Sin resultados.</p>'}</div>`);
-  const q = document.getElementById('q') as HTMLInputElement;
-  q.addEventListener('input', () => { catalogQuery = q.value; const pos = q.selectionStart; viewAperturas(); const nq = document.getElementById('q') as HTMLInputElement; nq.focus(); nq.setSelectionRange(pos, pos); });
+  <div class="cards">${list.map((c: any) => openingCard(c)).join('') || '<p class="small">Sin resultados.</p>'}</div>` : ''}`);
+  const q = document.getElementById('q') as HTMLInputElement | null;
+  if (q) q.addEventListener('input', () => { catalogQuery = q.value; const pos = q.selectionStart; viewAperturas(); const nq = document.getElementById('q') as HTMLInputElement; nq.focus(); nq.setSelectionRange(pos, pos); });
 }
 
 function openingCard(c: any) {
@@ -165,31 +184,74 @@ function openingCard(c: any) {
     </div>${starBtn(c.course ?? c.id)}</article>`;
 }
 function courseById(id: string) { return D.courses.find((c: any) => c.id === id); }
+
+/* ---------- 5/6. Curso por rangos + pestañas Curso/Trampas/Variantes ---------- */
+const RANKS = ['Inicial', 'Principiante', 'Novato', 'Aprendiz', 'Hábil', 'Graduado', 'Experto', 'Maestro', 'Gran Maestro', 'Leyenda'];
+let courseTab = 'curso';
+function lineCard(course: any, l: any, locked = false) {
+  const st = lineState(l.id); const lp = linePct(l);
+  const label = { nueva: 'Nueva', guiada: 'Aprendida', practica: 'En práctica', dominada: 'Dominada' }[st.stage];
+  return `<div class="card grow">
+    <b>${l.kind === 'castigo' ? '⚔️' : '♟'} ${esc(l.title)}</b> <span class="stage ${st.stage}">${label}</span>
+    <p class="small">${l.kind === 'castigo' ? 'Línea castigo' : l.kind === 'variacion' ? 'Variación' : 'Línea principal'} · ${esc(l.goal)}</p>
+    ${progressBar(lp)}
+    ${locked ? '<p class="small">🔒 Se desbloquea al aprender la línea anterior del camino.</p>' : `<div class="row">
+      <button class="btn ${st.stage === 'nueva' ? 'primary' : ''}" data-action="train" data-mode="guided" data-course="${course.id}" data-line="${l.id}">👣 Aprender</button>
+      <button class="btn ${st.stage !== 'nueva' ? 'primary' : ''}" data-action="train" data-mode="practice" data-course="${course.id}" data-line="${l.id}">🎯 Practicar</button>
+      <button class="btn" data-action="book-open" data-course="${course.id}" data-line="${l.id}">📖 Libro</button>
+    </div>`}
+  </div>`;
+}
 function viewCourse(id: string) {
   view = { name: 'course', id }; tab = 'aperturas';
   const course = courseById(id);
   const pct = coursePct(course);
-  let nodeIdx = 0;
+  const all = courseLines(course);
+  const cursoLines = all.filter((l: any) => l.kind !== 'castigo');
+  const trampas = all.filter((l: any) => l.kind === 'castigo');
+  const tabs = [['curso', '🛤️ Curso'], ['trampas', '⚔️ Trampas'], ['variantes', '♟ Variantes']]
+    .map(([v, l]) => `<button class="chip ${courseTab === v ? 'on' : ''}" data-action="course-tab" data-v="${v}">${l}</button>`).join('');
+  let body = '';
+  if (courseTab === 'curso') {
+    // Cada línea del curso ocupa un rango; los rangos sin contenido aún se
+    // muestran como camino futuro, sin candados de pago.
+    let nodeIdx = 0;
+    body = RANKS.map((rank, i) => {
+      const l = cursoLines[i];
+      nodeIdx++;
+      if (!l) return `<div class="ranksec future"><h3 class="sec">🏅 ${rank}</h3>
+        <div class="path"><div class="pathrow ${nodeIdx % 2 ? 'left' : 'right'}">
+          <div class="node future" title="${rank}">⭐</div>
+          <div class="card grow"><b>${rank}</b><p class="small">Camino futuro: más posiciones de esta apertura en próximas fases, sin pago.</p></div>
+        </div></div></div>`;
+      const prev = cursoLines[i - 1];
+      const locked = !!prev && lineState(prev.id).stage === 'nueva' && lineState(l.id).stage === 'nueva';
+      const st = lineState(l.id);
+      const icon = st.stage === 'dominada' ? '🏆' : st.stage === 'practica' ? '🎯' : st.stage === 'guiada' ? '⭐' : locked ? '🔒' : '🧤';
+      return `<div class="ranksec"><h3 class="sec">🏅 ${rank}</h3>
+        <div class="path"><div class="pathrow ${nodeIdx % 2 ? 'left' : 'right'}">
+          <div class="node ${st.stage} ${locked ? 'locked' : ''}" title="${rank}">${icon}</div>
+          ${lineCard(course, l, locked)}
+        </div></div></div>`;
+    }).join('');
+  } else if (courseTab === 'trampas') {
+    body = `<div class="cards">${trampas.map((l: any) => `
+      <article class="card opening trap">
+        ${boardHTML(fenAfter(l.moves.slice(0, 12)), { mini: true, orientation: course.color })}
+        ${lineCard(course, l)}
+      </article>`).join('') || '<p class="small">Sin trampas todavía.</p>'}</div>`;
+  } else {
+    body = `<div class="cards">${cursoLines.map((l: any) => `
+      <article class="card opening variant">
+        ${boardHTML(fenAfter(l.moves.slice(0, 12)), { mini: true, orientation: course.color })}
+        ${lineCard(course, l)}
+      </article>`).join('')}</div>`;
+  }
   render(`${header(course.name, (course.color === 'w' ? 'Con blancas' : 'Con negras') + ' · ' + pct + '% del camino')}
   <div class="row between"><button class="btn ghost" data-action="tab" data-tab="aperturas">← Aperturas</button>${starBtn(course.id)}</div>
   ${progressBar(pct)}
-  ${course.sections.map((sec: any) => `<h3 class="sec">${esc(sec.title)}</h3><p class="small">${esc(sec.goal)}</p>
-    <div class="path">${sec.lines.map((l: any) => {
-      const st = lineState(l.id); const lp = linePct(l); nodeIdx++;
-      const label = { nueva: 'Nueva', guiada: 'Aprendida', practica: 'En práctica', dominada: 'Dominada' }[st.stage];
-      const icon = st.stage === 'dominada' ? '🏆' : st.stage === 'practica' ? '🎯' : st.stage === 'guiada' ? '👣' : '🔓';
-      return `<div class="pathrow ${nodeIdx % 2 ? 'left' : 'right'}">
-        <div class="node ${st.stage}" title="${label}">${icon}</div>
-        <div class="card grow">
-          <b>${l.kind === 'castigo' ? '⚔️' : '♟'} ${esc(l.title)}</b> <span class="stage ${st.stage}">${label}</span>
-          <p class="small">${l.kind === 'castigo' ? 'Línea castigo' : l.kind === 'variacion' ? 'Variación' : 'Línea principal'} · ${esc(l.goal)}</p>
-          ${progressBar(lp)}
-          <div class="row">
-            <button class="btn ${st.stage === 'nueva' ? 'primary' : ''}" data-action="train" data-mode="guided" data-course="${course.id}" data-line="${l.id}">👣 Aprender</button>
-            <button class="btn ${st.stage !== 'nueva' ? 'primary' : ''}" data-action="train" data-mode="practice" data-course="${course.id}" data-line="${l.id}">🎯 Practicar</button>
-            <button class="btn" data-action="book-open" data-course="${course.id}" data-line="${l.id}">📖 Libro</button>
-          </div>
-        </div></div>`; }).join('')}</div>`).join('')}`, 'restore');
+  <div class="row chips coursetabs">${tabs}</div>
+  ${body}`, 'restore');
 }
 
 /* ---------- ENTRENADOR DE LÍNEAS + REPASOS ---------- */
@@ -199,7 +261,7 @@ interface TrainState {
   phase: 'learn' | 'repeat' | 'practice' | 'hard' | 'final'; chunk: number; chunkEnds: number[];
   hardPlies: number[]; hardIndex: number; hardDone: boolean;
   counters: { error: number; duda: number; correcto: number };
-  evalLabel: string; evalFen: string; evaluating: boolean; phrase: string;
+  evalLabel: string; evalFen: string; evaluating: boolean; phrase: string; marks: Record<string, string>;
 }
 let T: TrainState | null = null;
 let R: any = null; // repaso suelto
@@ -228,7 +290,7 @@ function startLine(courseId: string, lineId: string, queue: any[] = [], sessionM
   const course = courseById(courseId);
   const line = course.sections.flatMap((s: any) => s.lines).find((l: any) => l.id === lineId);
   const m = mode ?? (lineState(lineId).stage === 'nueva' ? 'guided' : 'practice');
-  T = { course, line, game: new Chess(), ply: 0, selected: null, feedback: '', arrow: null, last: null, mistakes: 0, queue, sessionMin, started: Date.now(), doneCount: 0, mode: m, guidedMsg: '', pendingAlt: null, phase: m === 'guided' ? 'learn' : 'practice', chunk: 0, chunkEnds: chunkEnds(line, course.color), hardPlies: [], hardIndex: 0, hardDone: false, counters: { error: 0, duda: 0, correcto: 0 }, evalLabel: '', evalFen: '', evaluating: false, phrase: '' };
+  T = { course, line, game: new Chess(), ply: 0, selected: null, feedback: '', arrow: null, last: null, mistakes: 0, queue, sessionMin, started: Date.now(), doneCount: 0, mode: m, guidedMsg: '', pendingAlt: null, phase: m === 'guided' ? 'learn' : 'practice', chunk: 0, chunkEnds: chunkEnds(line, course.color), hardPlies: [], hardIndex: 0, hardDone: false, counters: { error: 0, duda: 0, correcto: 0 }, evalLabel: '', evalFen: '', evaluating: false, phrase: '', marks: {} };
   view = { name: 'train' }; tab = 'aperturas';
   advanceOpponent();
 }
@@ -323,7 +385,10 @@ function advanceOpponent() {
     const san = T.line.moves[T.ply];
     setTimeout(() => {
       if (!T) return;
-      const mv = T.game.move(san); T.last = { from: mv.from, to: mv.to }; queueAnim(mv); T.ply++;
+      const mv = T.game.move(san); T.last = { from: mv.from, to: mv.to }; queueAnim(mv);
+      // Marca «?» cuando el rival cae en la trampa (captura codiciosa en línea castigo).
+      T.marks = (T.line.kind === 'castigo' && (mv.captured || T.ply === 7)) ? { [mv.to]: '?' } : {};
+      T.ply++;
       advanceOpponent();
     }, 520);
   }
@@ -392,7 +457,8 @@ function renderBook() {
   <section class="book"><p class="bookmove">${esc(label)}</p><p class="booktext" id="book-text"></p></section>
   <div class="row center">
     <button class="btn" data-action="book-prev" ${ply < 0 ? 'disabled' : ''}>← Atrás</button>
-    ${last ? `<button class="btn primary" data-action="train" data-mode="guided" data-course="${B.course.id}" data-line="${B.line.id}">👣 Aprender</button>`
+    ${last ? `<button class="btn primary" data-action="train" data-mode="guided" data-course="${B.course.id}" data-line="${B.line.id}">👣 Aprender</button>
+             <button class="btn" data-action="analysis-current" data-fen="${B.game.fen()}">🔎 Analizar posición</button>`
            : `<button class="btn primary" data-action="book-next">Continuar →</button>`}
   </div>`);
   typewrite('book-text', text);
@@ -423,11 +489,12 @@ function renderTrain() {
   <div class="lesson-top">
     <button class="iconbtn" data-action="course" data-id="${T.course.id}" aria-label="Salir">✕</button>
     <div class="lesson-title">${esc(T.line.title)}</div>
+    <span class="streak lesson-streak" title="Racha">🔥 ${streak()}</span>
     <button class="iconbtn" data-action="book-open" data-course="${T.course.id}" data-line="${T.line.id}" aria-label="Libro">📖</button>
   </div>
   <div class="lesson-progress"><i style="width:${pct}%"></i></div>
   <div class="lesson-eval" id="lesson-eval">Evaluación ${T.evalLabel || '…'}</div>
-  <div class="boardwrap lesson-board" id="board">${boardHTML(T.game.fen(), { orientation: T.course.color, selected: T.selected, targets, lastMove: T.last, arrow: dev ? null : T.arrow, arrows, interactive: userTurn && !T.feedback && !dev && !T.evaluating })}</div>
+  <div class="boardwrap lesson-board" id="board">${boardHTML(T.game.fen(), { orientation: T.course.color, selected: T.selected, targets, lastMove: T.last, arrow: dev ? null : T.arrow, arrows, marks: T.marks, interactive: userTurn && !T.feedback && !dev && !T.evaluating })}</div>
   ${showCounters ? countersHTML(todoCount()) : ''}
   ${dev ? `<div class="deviation">
       <p class="dev-numbers">Jugada de la línea: <b>${esc(dev.lineLabel)}</b> · Tu jugada: <b>${esc(dev.userLabel)}</b></p>
@@ -439,6 +506,7 @@ function renderTrain() {
     : T.feedback ? `<div class="feedback">${T.feedback}<div class="row center"><button class="btn primary" data-action="retry">Repetirla</button></div></div>`
     : `<p class="lesson-phrase">${esc(phrase)}</p>
        <div class="row center lesson-tools">
+         <button class="iconbtn lupa" data-action="idea" aria-label="Mirar la idea" title="Mirar la idea">🔎</button>
          ${learn ? '' : '<button class="btn" data-action="hint">💡 Pista</button>'}
          <button class="btn" data-action="idea">🧠 Idea</button>
        </div>`}
@@ -471,6 +539,7 @@ function playExpected(mv: any) {
       `${T.course.name} · ${T.line.title}`, true);
   }
   T.game.move(expectedSan); T.last = { from: mv.from, to: mv.to }; queueAnim(mv);
+  T.marks = T.line.kind === 'castigo' ? { [mv.to]: '!' } : {};
   T.ply++; T.selected = null; T.arrow = null; T.guidedMsg = ''; T.phrase = '';
   if (T.phase === 'hard') {
     T.hardIndex++;
@@ -596,7 +665,7 @@ function renderReview() {
   render(`${header('Repaso espaciado', R.rec.label)}
   <p class="goal">Posición que fallaste ${R.rec.lapses} vez/veces${R.rec.lastError ? ` (jugaste ${esc(R.rec.lastError)})` : ''}. ¿Cuál es la jugada?</p>
   <div class="boardwrap" id="board">${boardHTML(R.game.fen(), { orientation: color, selected: R.selected, targets, arrow: R.arrow, lastMove: R.last, interactive: !R.feedback })}</div>
-  ${R.feedback ? `<div class="feedback">${R.feedback}<div class="row"><button class="btn primary" data-action="review-next">Siguiente</button></div></div>` : ''}`);
+  ${R.feedback ? `<div class="feedback">${R.feedback}<div class="row"><button class="btn primary" data-action="review-next">Siguiente</button><button class="btn" data-action="analysis-current" data-fen="${R.game.fen()}">🔎 Analizar posición</button></div></div>` : ''}`);
 }
 function reviewMove(from: string, to: string) {
   if (!R || R.feedback) return;
@@ -640,7 +709,7 @@ function renderPuzzle() {
   <button class="btn ghost" data-action="tab" data-tab="puzzles">← Puzzles</button>
   <div class="boardwrap" id="board">${boardHTML(P.game.fen(), { orientation: P.p.fen.includes(' w ') ? 'w' : 'b', selected: P.selected, targets, arrow: P.arrow, lastMove: P.last, interactive: !P.feedback && P.step < P.p.solution.length })}</div>
   <p class="turn">${P.feedback ? '' : `Juegan ${color === 'w' ? 'blancas' : 'negras'}: encuentra la mejor jugada`}</p>
-  ${P.feedback ? `<div class="feedback">${P.feedback}<div class="row"><button class="btn primary" data-action="tab" data-tab="puzzles">Más puzzles</button></div></div>`
+  ${P.feedback ? `<div class="feedback">${P.feedback}<div class="row"><button class="btn primary" data-action="tab" data-tab="puzzles">Más puzzles</button><button class="btn" data-action="analysis-current" data-fen="${P.game.fen()}">🔎 Analizar posición</button></div></div>`
     : `<div class="row"><button class="btn" data-action="puzzle-hint">💡 Pista</button><button class="btn" data-action="puzzle-solution">Ver solución</button></div>`}`);
 }
 function puzzleMove(from: string, to: string) {
@@ -725,7 +794,8 @@ function renderEndgame() {
   <div class="boardwrap" id="board">${boardHTML(E.game.fen(), { orientation: E.e.color, selected: E.selected, targets, lastMove: E.last, interactive: !E.thinking && !status })}</div>
   <p class="turn">${status || (E.thinking ? 'El motor piensa…' : E.game.turn() === E.e.color ? 'Tu turno' : 'Turno del motor')}</p>
   <div class="row"><button class="btn" data-action="endgame" data-id="${E.e.id}">↺ Reiniciar</button>
-  <button class="btn" data-action="endgame-hint">💡 Mejor jugada</button></div>
+  <button class="btn" data-action="endgame-hint">💡 Mejor jugada</button>
+  ${status ? `<button class="btn primary" data-action="analysis-current" data-fen="${E.game.fen()}">🔎 Analizar posición final</button>` : ''}</div>
   <p class="small center">Motor: ${ENGINE_INFO}. En finales defiende con nivel reducido para que sea jugable.</p>`);
 }
 async function maybeEngineMove() {
@@ -930,7 +1000,7 @@ function viewMas() {
   </div>
   <h3 class="sec">Acerca de</h3>
   <div class="card small">
-    <p><b>Chess Cross</b> v0.7 · PWA instalable y offline.</p>
+    <p><b>Chess Cross</b> v0.8 · PWA instalable y offline.</p>
     <p>Motor: ${ENGINE_INFO}. Stockfish es software libre GPL-3.0; el texto de la licencia va en <span class="mono">engine/GPL-3.0.txt</span> y el código fuente está en github.com/nmrugg/stockfish.js y github.com/official-stockfish/Stockfish.</p>
     <p>Reglas: chess.js (BSD-2-Clause). Piezas: conjunto cburnett de Colin M.L. Burnett (SVG de Lichess), usado bajo licencia BSD. Tablero, cursos y explicaciones: propios. Sin marca ni contenidos de Lotus Chess.</p>
   </div>`);
@@ -998,6 +1068,10 @@ app.addEventListener('click', async (e) => {
     renderTrain(); }
   else if (a === 'session') startSession(+el.dataset.min!);
   else if (a === 'catcolor') { catalogColor = el.dataset.v!; viewAperturas(); }
+  else if (a === 'add-opening') { showCatalog = true; catalogColor = el.dataset.color!; viewAperturas();
+    const catEl = document.getElementById('catalogo'); if (catEl && typeof catEl.scrollIntoView === 'function') catEl.scrollIntoView({ behavior: 'smooth' }); }
+  else if (a === 'course-tab' && view.name === 'course') { courseTab = el.dataset.v!; viewCourse(view.id); }
+  else if (a === 'analysis-current') startAnalysis(el.dataset.fen);
   else if (a === 'opening') {
     const c = D.catalog.find((x: any) => x.id === el.dataset.id);
     if (c.course) viewCourse(c.course);

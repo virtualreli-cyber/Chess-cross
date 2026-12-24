@@ -11,6 +11,7 @@ export interface BoardOpts {
   arrows?: { from: string; to: string; color?: string }[];
   interactive?: boolean;
   mini?: boolean;
+  marks?: Record<string, string>; // casilla -> '?' | '!'
 }
 const files = 'abcdefgh';
 export function squareXY(sq: string, orientation: 'w' | 'b') {
@@ -21,6 +22,12 @@ export function squareXY(sq: string, orientation: 'w' | 'b') {
 export function boardHTML(fen: string, opts: BoardOpts = {}): string {
   const orientation = opts.orientation ?? 'w';
   const game = new Chess(fen);
+  // Rey en jaque en rojo: se localiza el rey del bando al que le toca mover.
+  let checkSq = '';
+  if (game.inCheck()) {
+    for (const row of game.board()) for (const pc of row)
+      if (pc && pc.type === 'k' && pc.color === game.turn()) checkSq = pc.square;
+  }
   let cells = '';
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
     const f = orientation === 'w' ? x : 7 - x;
@@ -32,11 +39,13 @@ export function boardHTML(fen: string, opts: BoardOpts = {}): string {
       opts.selected === sq ? 'sel' : '',
       opts.lastMove?.from === sq ? 'last last-from' : '',
       opts.lastMove?.to === sq ? 'last last-to' : '',
-      opts.targets?.includes(sq) ? (piece ? 'target-cap' : 'target') : ''].join(' ');
+      opts.targets?.includes(sq) ? (piece ? 'target-cap' : 'target') : '',
+      checkSq === sq ? 'check' : ''].join(' ');
     const coord = !opts.mini && x === 0 ? `<span class="coord rank">${r + 1}</span>` : '';
     const coordF = !opts.mini && y === 7 ? `<span class="coord file">${files[f]}</span>` : '';
     const p = piece ? `<img class="piece-img" decoding="sync" src="./piece/${piece.color}${PIECE_FILE[piece.type]}.svg" alt="" draggable="false">` : '';
-    cells += `<div class="${cls}" data-sq="${sq}" ${opts.interactive ? `data-square="${sq}" role="button" aria-label="${sq}"` : ''}>${coord}${coordF}${p}</div>`;
+    const mark = opts.marks?.[sq] ? `<span class="mark ${opts.marks[sq] === '!' ? 'good' : 'bad'}">${opts.marks[sq]}</span>` : '';
+    cells += `<div class="${cls}" data-sq="${sq}" ${opts.interactive ? `data-square="${sq}" role="button" aria-label="${sq}"` : ''}>${coord}${coordF}${p}${mark}</div>`;
   }
   const arrowList = [...(opts.arrow ? [{ ...opts.arrow, color: '#3e7d3a' }] : []), ...(opts.arrows ?? [])];
   let arrow = '';
