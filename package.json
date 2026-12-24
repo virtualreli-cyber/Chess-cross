@@ -1,0 +1,30 @@
+{
+  "name": "chess-cross",
+  "version": "0.1.0",
+  "description": "Chess Cross — PWA personal de entrenamiento de ajedrez",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/generate-icons.mjs && node scripts/copy-engine.mjs && vite build",
+    "preview": "vite preview",
+    "test": "node tests/validate.mjs && node tests/engine.mjs",
+    "smoke": "node tests/smoke.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "stockfish": "^19.0.2"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "private": true,
+  "type": "module"
+}

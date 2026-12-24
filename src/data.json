@@ -1,0 +1,1041 @@
+{
+ "catalog": [
+  {
+   "id": "italiana",
+   "name": "Apertura Italiana",
+   "eco": "C50",
+   "color": "w",
+   "level": "Club",
+   "moves": [
+    "e4",
+    "e5",
+    "Nf3",
+    "Nc6",
+    "Bc4",
+    "Bc5"
+   ],
+   "idea": "Centro móvil con c3-d4, alfil en la diagonal a2-g8 y maniobra Cbd2-f1-g3. Final favorable: peones centrales y rey seguro.",
+   "course": "italiana"
+  },
+  {
+   "id": "ruy-lopez",
+   "name": "Ruy López",
+   "eco": "C60",
+   "color": "w",
+   "level": "Club",
+   "moves": [
+    "e4",
+    "e5",
+    "Nf3",
+    "Nc6",
+    "Bb5",
+    "a6"
+   ],
+   "idea": "Presión sobre e5 y estructura: cambiar en c6 crea mayoría de peones en el flanco de rey a largo plazo.",
+   "course": null
+  },
+  {
+   "id": "escocesa",
+   "name": "Apertura Escocesa",
+   "eco": "C45",
+   "color": "w",
+   "level": "Intermedio",
+   "moves": [
+    "e4",
+    "e5",
+    "Nf3",
+    "Nc6",
+    "d4",
+    "exd4",
+    "Nxd4"
+   ],
+   "idea": "Abrir el centro pronto y jugar con piezas activas; ojo a la debilidad de e4 tras ...Cf6.",
+   "course": null
+  },
+  {
+   "id": "vienesa",
+   "name": "Apertura Vienesa",
+   "eco": "C25",
+   "color": "w",
+   "level": "Intermedio",
+   "moves": [
+    "e4",
+    "e5",
+    "Nc3",
+    "Nf6",
+    "f4"
+   ],
+   "idea": "Ataque con f4 y desarrollo rápido; si las negras no reaccionan en el centro, el rey negro sufre.",
+   "course": null
+  },
+  {
+   "id": "gambito-rey",
+   "name": "Gambito de Rey",
+   "eco": "C30",
+   "color": "w",
+   "level": "Avanzado",
+   "moves": [
+    "e4",
+    "e5",
+    "f4",
+    "exf4",
+    "Nf3"
+   ],
+   "idea": "Sacrificio por centro y líneas abiertas contra f7; exige cálculo y conocer los finales resultantes.",
+   "course": null
+  },
+  {
+   "id": "londres",
+   "name": "Sistema Londres",
+   "eco": "D02",
+   "color": "w",
+   "level": "Intermedio",
+   "moves": [
+    "d4",
+    "Nf6",
+    "Bf4",
+    "d5",
+    "e3",
+    "c5"
+   ],
+   "idea": "Estructura sólida, alfil fuera de la cadena y plan c3-Cd2-Ce5. Final típico: presión en el flanco de dama.",
+   "course": null
+  },
+  {
+   "id": "catalana",
+   "name": "Apertura Catalana",
+   "eco": "E01",
+   "color": "w",
+   "level": "Avanzado",
+   "moves": [
+    "d4",
+    "Nf6",
+    "c4",
+    "e6",
+    "g3",
+    "d5",
+    "Bg2"
+   ],
+   "idea": "Alfil en la gran diagonal y presión duradera sobre el flanco de dama; a menudo se recupera el peón con ventaja posicional.",
+   "course": null
+  },
+  {
+   "id": "inglesa",
+   "name": "Apertura Inglesa",
+   "eco": "A10",
+   "color": "w",
+   "level": "Club",
+   "moves": [
+    "c4",
+    "e5",
+    "Nc3",
+    "Nf6",
+    "g3",
+    "d5"
+   ],
+   "idea": "Control de d5 desde el flanco y estructura tipo siciliana con colores cambiados y un tiempo de más.",
+   "course": null
+  },
+  {
+   "id": "reti",
+   "name": "Apertura Réti",
+   "eco": "A04",
+   "color": "w",
+   "level": "Avanzado",
+   "moves": [
+    "Nf3",
+    "d5",
+    "c4",
+    "e6",
+    "g3",
+    "Nf6"
+   ],
+   "idea": "Hipermoderna: dejar que el rival ocupe el centro para minarlo con c4 y el alfil en g2.",
+   "course": null
+  },
+  {
+   "id": "colle",
+   "name": "Sistema Colle",
+   "eco": "D05",
+   "color": "w",
+   "level": "Intermedio",
+   "moves": [
+    "d4",
+    "d5",
+    "Nf3",
+    "Nf6",
+    "e3",
+    "e6",
+    "Bd3",
+    "c5",
+    "c3"
+   ],
+   "idea": "Preparar e4 con todo desarrollado; el ataque típico va al flanco de rey tras abrir el centro.",
+   "course": null
+  },
+  {
+   "id": "caro-kann",
+   "name": "Defensa Caro-Kann",
+   "eco": "B10",
+   "color": "b",
+   "level": "Club",
+   "moves": [
+    "e4",
+    "c6",
+    "d4",
+    "d5"
+   ],
+   "idea": "Estructura sólida, alfil de casillas claras fuera antes de ...e6 y finales sanos sin peones débiles.",
+   "course": "caro-kann"
+  },
+  {
+   "id": "siciliana",
+   "name": "Defensa Siciliana",
+   "eco": "B20",
+   "color": "b",
+   "level": "Club",
+   "moves": [
+    "e4",
+    "c5",
+    "Nf3",
+    "d6",
+    "d4",
+    "cxd4",
+    "Nxd4",
+    "Nf6",
+    "Nc3",
+    "a6"
+   ],
+   "idea": "Desequilibrio desde la jugada 1: mayoría central negra a cambio de iniciativa blanca. Exige conocer planes por variante.",
+   "course": null
+  },
+  {
+   "id": "francesa",
+   "name": "Defensa Francesa",
+   "eco": "C00",
+   "color": "b",
+   "level": "Club",
+   "moves": [
+    "e4",
+    "e6",
+    "d4",
+    "d5"
+   ],
+   "idea": "Cadena de peones y ruptura ...c5/...f6; el alfil de c8 es el problema a resolver.",
+   "course": null
+  },
+  {
+   "id": "escandinava",
+   "name": "Defensa Escandinava",
+   "eco": "B01",
+   "color": "b",
+   "level": "Intermedio",
+   "moves": [
+    "e4",
+    "d5",
+    "exd5",
+    "Qxd5",
+    "Nc3",
+    "Qa5"
+   ],
+   "idea": "Desarrollo rápido y estructura sana; la dama debe no convertirse en objetivo.",
+   "course": null
+  },
+  {
+   "id": "pirc",
+   "name": "Defensa Pirc",
+   "eco": "B07",
+   "color": "b",
+   "level": "Avanzado",
+   "moves": [
+    "e4",
+    "d6",
+    "d4",
+    "Nf6",
+    "Nc3",
+    "g6"
+   ],
+   "idea": "Dejar construir el centro blanco para contraatacarlo con ...c5 o ...e5 en el momento justo.",
+   "course": null
+  },
+  {
+   "id": "alekhine",
+   "name": "Defensa Alekhine",
+   "eco": "B02",
+   "color": "b",
+   "level": "Avanzado",
+   "moves": [
+    "e4",
+    "Nf6",
+    "e5",
+    "Nd5",
+    "d4",
+    "d6"
+   ],
+   "idea": "Provocar el avance de peones blancos para convertirlos en objetivo.",
+   "course": null
+  },
+  {
+   "id": "india-rey",
+   "name": "India de Rey",
+   "eco": "E60",
+   "color": "b",
+   "level": "Club",
+   "moves": [
+    "d4",
+    "Nf6",
+    "c4",
+    "g6",
+    "Nc3",
+    "Bg7",
+    "e4",
+    "d6"
+   ],
+   "idea": "Ceder el centro, enrocar y contraatacar con ...e5 o ...c5; ataque al rey blanco en la variante principal.",
+   "course": null
+  },
+  {
+   "id": "india-dama",
+   "name": "India de Dama",
+   "eco": "E12",
+   "color": "b",
+   "level": "Avanzado",
+   "moves": [
+    "d4",
+    "Nf6",
+    "c4",
+    "e6",
+    "Nf3",
+    "b6",
+    "g3",
+    "Ba6"
+   ],
+   "idea": "Fianchetto y presión sobre e4/c4; final típico con piezas menores activas.",
+   "course": null
+  },
+  {
+   "id": "nimzoindia",
+   "name": "Defensa Nimzoindia",
+   "eco": "E20",
+   "color": "b",
+   "level": "Avanzado",
+   "moves": [
+    "d4",
+    "Nf6",
+    "c4",
+    "e6",
+    "Nc3",
+    "Bb4"
+   ],
+   "idea": "Clavada sobre c3 y lucha por e4; cambiar en c3 da peones doblados a cambio de la pareja de alfiles blanca.",
+   "course": null
+  },
+  {
+   "id": "grunfeld",
+   "name": "Defensa Grünfeld",
+   "eco": "D80",
+   "color": "b",
+   "level": "Profesional",
+   "moves": [
+    "d4",
+    "Nf6",
+    "c4",
+    "g6",
+    "Nc3",
+    "d5"
+   ],
+   "idea": "Atacar el centro blanco con piezas; finales con peón pasado lejano si se cambia todo.",
+   "course": null
+  },
+  {
+   "id": "holandesa",
+   "name": "Defensa Holandesa",
+   "eco": "A80",
+   "color": "b",
+   "level": "Club",
+   "moves": [
+    "d4",
+    "f5",
+    "g3",
+    "Nf6",
+    "Bg2",
+    "e6"
+   ],
+   "idea": "Control de e4 y plan ...d5/...De8-h5; cuidado con el hueco en e6 y la diagonal a2-g8.",
+   "course": null
+  },
+  {
+   "id": "benoni",
+   "name": "Defensa Benoni",
+   "eco": "A60",
+   "color": "b",
+   "level": "Avanzado",
+   "moves": [
+    "d4",
+    "Nf6",
+    "c4",
+    "c5",
+    "d5",
+    "e6"
+   ],
+   "idea": "Mayoría negra en el flanco de dama contra centro blanco móvil; partida de planes opuestos.",
+   "course": null
+  },
+  {
+   "id": "eslava",
+   "name": "Defensa Eslava",
+   "eco": "D10",
+   "color": "b",
+   "level": "Club",
+   "moves": [
+    "d4",
+    "d5",
+    "c4",
+    "c6",
+    "Nf3",
+    "Nf6",
+    "Nc3",
+    "dxc4"
+   ],
+   "idea": "Sólida y activa: desarrollar el alfil de c8 antes de cerrar con ...e6.",
+   "course": null
+  },
+  {
+   "id": "petrov",
+   "name": "Defensa Petrov",
+   "eco": "C42",
+   "color": "b",
+   "level": "Club",
+   "moves": [
+    "e4",
+    "e5",
+    "Nf3",
+    "Nf6"
+   ],
+   "idea": "Simetría con recursos tácticos; finales equilibrados si se conoce la teoría de cambios.",
+   "course": null
+  }
+ ],
+ "courses": [
+  {
+   "id": "italiana",
+   "name": "Apertura Italiana",
+   "color": "w",
+   "intro": "Tu arma con blancas para subir de 1700 a 2000: centro móvil, piezas armoniosas y planes claros. No memorices: entiende qué debilidad creas y qué final buscas.",
+   "sections": [
+    {
+     "id": "it-s1",
+     "title": "Sección 1 · Giuoco Pianissimo",
+     "goal": "Construir el centro con c3 y d3, maniobrar el caballo a g3 y preparar d4 en el momento justo.",
+     "lines": [
+      {
+       "id": "it-main",
+       "title": "Línea principal: maniobra Cbd2-f1-g3",
+       "kind": "curso",
+       "goal": "Llegar a un medio juego con centro fuerte y ataque al flanco de rey.",
+       "moves": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bc4",
+        "Bc5",
+        "c3",
+        "Nf6",
+        "d3",
+        "a6",
+        "Bb3",
+        "Ba7",
+        "O-O",
+        "d6",
+        "Re1",
+        "O-O",
+        "h3",
+        "h6",
+        "Nbd2",
+        "Re8",
+        "Nf1",
+        "d5",
+        "exd5",
+        "Nxd5"
+       ],
+       "notes": {
+        "4": "Ac4 apunta a f7, el punto débil junto al rey. No es un ataque inmediato: es presión permanente que obliga a las negras a vigilar esa diagonal.",
+        "6": "c3 prepara d4 y da una retirada al alfil en c2/b3. Plan blanco: centro con d4 cuando las piezas estén listas. Plan negro: ...d5 para liberarse.",
+        "10": "Ab3 se retira antes de ...Ca5 y mantiene la diagonal. Si cambias en c6 sin necesidad, regalas la pareja de alfiles y alivias la presión.",
+        "12": "d3 es el Pianissimo: no abrir el centro hasta completar el desarrollo. La ruptura d4 se prepara, no se improvisa.",
+        "18": "h3 evita ...Ag4, que clavaría el caballo y pelearía por d4. Detalle de club: quitar recursos antes de maniobrar.",
+        "20": "Cbd2-f1-g3: el caballo va a g3 para apoyar f5/e4 y mirar h5. Maniobra lenta, plan claro.",
+        "24": "...d5 es la ruptura liberadora negra. Cambiar abre líneas para tus piezas mejor colocadas; el final resultante te favorece por el peón e5 aislado de objetivos y tu rey seguro."
+       }
+      },
+      {
+       "id": "it-nc3",
+       "title": "Variación con Cc3 y d3",
+       "kind": "variacion",
+       "goal": "Desarrollo natural contra ...Cf6 sin entrar en la maniobra larga.",
+       "moves": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bc4",
+        "Bc5",
+        "d3",
+        "Nf6",
+        "Nc3",
+        "d6",
+        "Bg5",
+        "h6",
+        "Bh4",
+        "a6",
+        "a4",
+        "Ba7",
+        "Nd5",
+        "g5",
+        "Bg3"
+       ],
+       "notes": {
+        "8": "Cc3 presiona d5 y e4. Si las negras juegan ...d6, la posición es maniobra: busca Cd5, casilla central que ataca f6 y c7.",
+        "16": "Cd5 es la idea estratégica: un caballo en d5 obliga a ...Cxd5 o a debilitarse con ...g5. Debilidad creada: f6 y el rey negro sin refugio tranquilo.",
+        "18": "Tras ...g5 el rey negro ha creado agujeros en f5/h5. No fuerces mate: recoloca, juega c3-d4 y esos peones avanzados serán objetivos en el final."
+       }
+      }
+     ]
+    },
+    {
+     "id": "it-s2",
+     "title": "Sección 2 · Líneas castigo",
+     "goal": "Castigar los errores frecuentes: aceptar el Evans y entrar en el ataque del hígado frito.",
+     "lines": [
+      {
+       "id": "it-evans",
+       "title": "Castigo: Gambito Evans aceptado",
+       "kind": "castigo",
+       "goal": "Sacrificar b4 para ganar tiempos, centro y líneas abiertas contra f7.",
+       "moves": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bc4",
+        "Bc5",
+        "b4",
+        "Bxb4",
+        "c3",
+        "Ba5",
+        "d4",
+        "exd4",
+        "O-O",
+        "d6",
+        "cxd4",
+        "Bb6",
+        "Nc3",
+        "Nf6",
+        "e5",
+        "dxe5",
+        "Ba3"
+       ],
+       "notes": {
+        "8": "b4 gana un tiempo sobre el alfil y prepara c3-d4 con centro enorme. El peón es el precio; la compensación es desarrollo y líneas.",
+        "12": "d4 abre el centro mientras el rey negro sigue en e8. Regla práctica: rey en el centro, abre líneas aunque cueste material.",
+        "20": "e5 rompe el centro y abre la diagonal del alfil de c4. Plan: Da4+, Tad1 y presión sobre f7. Final a evitar: cambiar damas y quedarte con peón de menos sin ataque.",
+        "22": "Aa3 impide el enroque corto negro. Esa es la debilidad real: el rey se queda en el centro y cada jaque gana tiempo."
+       }
+      },
+      {
+       "id": "it-fried",
+       "title": "Castigo: Dos Caballos y Cg5",
+       "kind": "castigo",
+       "goal": "Atacar f7 cuando las negras juegan ...Cf6; conocer la defensa ...Ca5 sin perder la iniciativa.",
+       "moves": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bc4",
+        "Nf6",
+        "Ng5",
+        "d5",
+        "exd5",
+        "Na5",
+        "Bb5+",
+        "c6",
+        "dxc6",
+        "bxc6",
+        "Be2",
+        "h6",
+        "Nf3",
+        "e4",
+        "Ne5",
+        "Bd6",
+        "d4"
+       ],
+       "notes": {
+        "10": "Cg5 ataca f7. No es un truco de principiante si conoces la respuesta: las negras deben jugar ...d5 y tú debes saber qué final queda.",
+        "14": "...Ca5 ataca tu alfil y es la defensa seria. Ab5+ gana tiempo y obliga a ...c6, debilitando el flanco de dama negro.",
+        "20": "Tras ...e4 el peón avanzado es fuerza y debilidad: ataca f3, pero si lo fijas con d4 se convierte en objetivo. Piensa ya en el final: peones negros doblados en c y rey expuesto."
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "caro-kann",
+   "name": "Defensa Caro-Kann",
+   "color": "b",
+   "intro": "Tu arma con negras: estructura sana, alfil bueno fuera de la cadena y finales que se juegan solos si llegas entero. Ideal para sumar puntos con negras a nivel 1700-2000.",
+   "sections": [
+    {
+     "id": "ck-s1",
+     "title": "Sección 1 · Variante Clásica",
+     "goal": "Sacar el alfil a f5 antes de ...e6, cambiar en d3 y llegar a un final sin debilidades.",
+     "lines": [
+      {
+       "id": "ck-classical",
+       "title": "Línea principal: ...Af5 y cambio en d3",
+       "kind": "curso",
+       "goal": "Neutralizar la iniciativa blanca y jugar el final con mejor estructura.",
+       "moves": [
+        "e4",
+        "c6",
+        "d4",
+        "d5",
+        "Nc3",
+        "dxe4",
+        "Nxe4",
+        "Bf5",
+        "Ng3",
+        "Bg6",
+        "h4",
+        "h6",
+        "Nf3",
+        "Nd7",
+        "h5",
+        "Bh7",
+        "Bd3",
+        "Bxd3",
+        "Qxd3",
+        "e6",
+        "Bf4",
+        "Ngf6",
+        "O-O-O",
+        "Be7"
+       ],
+       "notes": {
+        "7": "...Af5 es la seña de la Caro-Kann: el alfil sale antes de cerrar con ...e6. En la Francesa ese alfil es el problema; aquí es tu mejor pieza.",
+        "10": "h4-h5 quiere encerrar tu alfil. ...h6 y ...Ah7 lo salvan: el alfil en h7 sigue mirando la diagonal y no queda atrapado.",
+        "16": "Ad3 busca cambiar tu alfil bueno. Acepta: tras ...Axd3 la dama blanca queda expuesta y tu estructura no tiene debilidades. Final favorable: peones sanos contra peón h5 avanzado.",
+        "20": "...e6 por fin, con el alfil ya fuera. Plan negro: ...Ae7, ...O-O, ruptura ...c5 contra d4. Plan blanco: ataque al flanco de rey con g4. Si cambian damas, tu final es mejor."
+       }
+      },
+      {
+       "id": "ck-advance",
+       "title": "Variación del Avance: ruptura ...c5",
+       "kind": "variacion",
+       "goal": "Contra e5, pelear por d4 con ...c5 y no dejar que te encierren.",
+       "moves": [
+        "e4",
+        "c6",
+        "d4",
+        "d5",
+        "e5",
+        "Bf5",
+        "Nf3",
+        "e6",
+        "Be2",
+        "Nd7",
+        "O-O",
+        "Ne7",
+        "Nbd2",
+        "c5",
+        "c3",
+        "Nc6",
+        "Re1",
+        "cxd4",
+        "cxd4",
+        "Nf6"
+       ],
+       "notes": {
+        "5": "e5 gana espacio pero crea una cadena: tu plan es atacar su base, d4, con ...c5. Debilidad blanca a largo plazo: el peón e5 si cae d4.",
+        "9": "...Af5 antes de ...e6, otra vez. Si juegas ...e6 primero, el alfil queda enterrado y la posición se vuelve francesa mala.",
+        "18": "...c5 es la ruptura temática. No la retrases: cada jugada sin ...c5 es una jugada en la que las blancas preparan el ataque al flanco de rey.",
+        "24": "...Cf6 presiona e4 y prepara ...Ae7 y ...O-O. Si las blancas cambian en f6, tu estructura mejora y el final con alfiles de casillas claras te conviene."
+       }
+      }
+     ]
+    },
+    {
+     "id": "ck-s2",
+     "title": "Sección 2 · Líneas castigo",
+     "goal": "Castigar el Panov y la Fantasía: estructuras donde las blancas se debilitan solas.",
+     "lines": [
+      {
+       "id": "ck-panov",
+       "title": "Castigo: Ataque Panov, peón aislado",
+       "kind": "castigo",
+       "goal": "Convertir el peón d4 aislado en objetivo permanente y llegar a un final ganador.",
+       "moves": [
+        "e4",
+        "c6",
+        "d4",
+        "d5",
+        "exd5",
+        "cxd5",
+        "c4",
+        "Nf6",
+        "Nc3",
+        "e6",
+        "Nf3",
+        "Bb4",
+        "cxd5",
+        "Nxd5",
+        "Bd2",
+        "Nc6",
+        "Bd3",
+        "O-O",
+        "O-O",
+        "Be7"
+       ],
+       "notes": {
+        "11": "c4 abre la posición pero deja el peón d4 aislado tras los cambios. Tu plan de medio juego y final es uno solo: bloquear d5, presionar d4, cambiar piezas.",
+        "16": "...Ab4 clava el caballo que defiende d5. Cada cambio acerca el final donde el peón aislado cae.",
+        "24": "...Ae7 y a seguir cambiando. Con damas fuera, el peón d4 es indefendible a la larga. Esto es pensar como profesional: la apertura ya decidió el final."
+       }
+      },
+      {
+       "id": "ck-fantasy",
+       "title": "Castigo: Variante Fantasía f3",
+       "kind": "castigo",
+       "goal": "Romper el centro blanco con ...e5 y dejar su rey en el centro.",
+       "moves": [
+        "e4",
+        "c6",
+        "d4",
+        "d5",
+        "f3",
+        "dxe4",
+        "fxe4",
+        "e5",
+        "Nf3",
+        "exd4",
+        "Bc4",
+        "Nf6",
+        "O-O",
+        "Bc5+",
+        "Kh1",
+        "O-O",
+        "e5",
+        "Ng4"
+       ],
+       "notes": {
+        "5": "f3 debilita la diagonal a7-g1 y el rey blanco. Tu respuesta no es defender: es romper con ...e5 y abrir líneas contra ese rey.",
+        "12": "...Ac5+ explota exactamente la debilidad de f3: el rey blanco debe ir a h1 y pierde el enroque tranquilo.",
+        "18": "...Cg4 ataca e5 y f2. Plan: ...Cc6, ...De7 y presión central. Si las blancas se defienden, su estructura con peón d4 caído te deja final superior."
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "puzzles": [
+  {
+   "id": "p01",
+   "title": "Mate en la última fila",
+   "rating": 700,
+   "theme": "mate",
+   "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+   "solution": [
+    "Rd8#"
+   ],
+   "idea": "La torre entra en la octava: el rey está encerrado por sus propios peones."
+  },
+  {
+   "id": "p02",
+   "title": "Dama a la octava",
+   "rating": 750,
+   "theme": "mate",
+   "fen": "6k1/5ppp/8/8/8/8/5PPP/3Q2K1 w - - 0 1",
+   "solution": [
+    "Qd8#"
+   ],
+   "idea": "Mismo patrón con dama: última fila débil, rey sin escape."
+  },
+  {
+   "id": "p03",
+   "title": "Torre por la banda",
+   "rating": 800,
+   "theme": "mate",
+   "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+   "solution": [
+    "Ra8#"
+   ],
+   "idea": "La torre recorre toda la fila; los peones f7-g7-h7 son la cárcel."
+  },
+  {
+   "id": "p04",
+   "title": "Mate ahogado de caballo",
+   "rating": 1100,
+   "theme": "mate",
+   "fen": "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1",
+   "solution": [
+    "Nf7#"
+   ],
+   "idea": "Mate ahogado: torre y peones propios tapan todas las salidas del rey."
+  },
+  {
+   "id": "p05",
+   "title": "Dama y rey en equipo",
+   "rating": 850,
+   "theme": "mate",
+   "fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
+   "solution": [
+    "Qg7#"
+   ],
+   "idea": "La dama da mate protegida por tu rey. En finales, el rey es una pieza de ataque."
+  },
+  {
+   "id": "p06",
+   "title": "Escalera de torre",
+   "rating": 900,
+   "theme": "mate",
+   "fen": "7k/R7/6K1/8/8/8/8/8 w - - 0 1",
+   "solution": [
+    "Ra8#"
+   ],
+   "idea": "Tu rey cubre g7 y h7; la torre solo tiene que cerrar la puerta."
+  },
+  {
+   "id": "p07",
+   "title": "Mate en la esquina",
+   "rating": 900,
+   "theme": "mate",
+   "fen": "k7/8/KQ6/8/8/8/8/8 w - - 0 1",
+   "solution": [
+    "Qb7#"
+   ],
+   "idea": "Dama en b7 protegida por el rey: patrón básico de mate con dama.",
+   "accept": [
+    "Qa7#"
+   ]
+  },
+  {
+   "id": "p08",
+   "title": "Captura la dama",
+   "rating": 800,
+   "theme": "ganar material",
+   "fen": "4k3/8/8/8/8/8/4q3/4R1K1 w - - 0 1",
+   "solution": [
+    "Rxe2"
+   ],
+   "idea": "Dama indefensa en la misma columna que tu torre."
+  },
+  {
+   "id": "p09",
+   "title": "Horquilla real",
+   "rating": 1000,
+   "theme": "horquilla",
+   "fen": "r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1",
+   "solution": [
+    "Nc7+",
+    "Kd8",
+    "Nxa8"
+   ],
+   "idea": "Cc7+ ataca rey y torre a la vez: horquilla clásica en c7."
+  },
+  {
+   "id": "p10",
+   "title": "Clavada en la columna e",
+   "rating": 950,
+   "theme": "clavada",
+   "fen": "4k3/4q3/8/8/8/8/8/4R1K1 w - - 0 1",
+   "solution": [
+    "Rxe7+",
+    "Kxe7"
+   ],
+   "idea": "La dama está clavada delante de su rey: ganas dama por torre."
+  },
+  {
+   "id": "p11",
+   "title": "Descubierta ganadora",
+   "rating": 1200,
+   "theme": "descubierta",
+   "fen": "3k4/8/8/3q4/8/3B4/8/3R2K1 w - - 0 1",
+   "solution": [
+    "Be4"
+   ],
+   "idea": "Ae4 ataca la dama y descubre la torre de d1: doble ataque, la dama cae.",
+   "accept": [
+    "Bc2",
+    "Bg6",
+    "Bh7",
+    "Be2",
+    "Bf1",
+    "Bb1"
+   ]
+  },
+  {
+   "id": "p12",
+   "title": "Mate con torre y alfil",
+   "rating": 1150,
+   "theme": "mate",
+   "fen": "7k/6pp/8/8/8/8/6PP/2R3K1 w - - 0 1",
+   "solution": [
+    "Rc8#"
+   ],
+   "idea": "Otra vez la última fila: si el rey no tiene aire, cualquier pieza pesada mata."
+  },
+  {
+   "id": "p13",
+   "title": "Dama contra peones",
+   "rating": 1000,
+   "theme": "mate",
+   "fen": "6k1/5ppp/8/8/8/8/8/3Q2K1 w - - 0 1",
+   "solution": [
+    "Qd8#"
+   ],
+   "idea": "Sin defensores, la octava fila es mate directo."
+  },
+  {
+   "id": "p14",
+   "title": "Descubierta de mate",
+   "rating": 1300,
+   "theme": "descubierta",
+   "fen": "6k1/5ppp/8/8/8/3B4/8/3R2K1 w - - 0 1",
+   "solution": [
+    "Bc4#"
+   ],
+   "idea": "El alfil se aparta con jaque y la torre de d1 da mate en la última fila.",
+   "accept": [
+    "Bb5#",
+    "Ba6#",
+    "Be2#",
+    "Bf1#",
+    "Bg6#",
+    "Bh7#",
+    "Be4#",
+    "Bf5#"
+   ]
+  },
+  {
+   "id": "p15",
+   "title": "Rey y dama, mate en 1",
+   "rating": 950,
+   "theme": "mate",
+   "fen": "7k/8/6QK/8/8/8/8/8 w - - 0 1",
+   "solution": [
+    "Qg7#"
+   ],
+   "idea": "La dama entra en g7 apoyada por el rey de h6."
+  },
+  {
+   "id": "p16",
+   "title": "Cambio y mate en la octava",
+   "rating": 1050,
+   "theme": "ganar material",
+   "fen": "3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+   "solution": [
+    "Rxd8#"
+   ],
+   "idea": "Capturas el defensor y la última fila sigue siendo mate."
+  },
+  {
+   "id": "p17",
+   "title": "Alfil caza la torre",
+   "rating": 1100,
+   "theme": "ganar material",
+   "fen": "4k3/8/8/8/8/8/1r6/B3K3 w - - 0 1",
+   "solution": [
+    "Bxb2"
+   ],
+   "idea": "La torre en b2 está en la diagonal del alfil sin defensa."
+  },
+  {
+   "id": "p18",
+   "title": "Mate de pasillo con dama",
+   "rating": 900,
+   "theme": "mate",
+   "fen": "6k1/5ppp/8/8/8/8/5PPP/2Q3K1 w - - 0 1",
+   "solution": [
+    "Qc8#"
+   ],
+   "idea": "La dama entra en la octava por la columna c: mate de pasillo."
+  },
+  {
+   "id": "p19",
+   "title": "Horquilla en d6",
+   "rating": 1250,
+   "theme": "horquilla",
+   "fen": "4k3/8/8/1N6/2q5/8/8/4K3 w - - 0 1",
+   "solution": [
+    "Nd6+",
+    "Kd8",
+    "Nxc4"
+   ],
+   "idea": "Cd6+ ataca rey y dama a la vez: la horquilla de caballo más rentable."
+  },
+  {
+   "id": "p20",
+   "title": "Coronación con mate",
+   "rating": 1400,
+   "theme": "coronación",
+   "fen": "8/5P1k/8/8/8/8/8/6K1 w - - 0 1",
+   "solution": [
+    "f8=Q"
+   ],
+   "idea": "Corona dama: con dama contra rey el mate es técnica, practícala en Finales."
+  }
+ ],
+ "endgames": [
+  {
+   "id": "e01",
+   "title": "Dama contra rey",
+   "goal": "Da mate con dama y rey sin ahogar.",
+   "color": "w",
+   "fen": "8/8/8/4k3/8/8/8/3QK3 w - - 0 1",
+   "objective": "mate"
+  },
+  {
+   "id": "e02",
+   "title": "Torre contra rey",
+   "goal": "Da mate con torre y rey: corta filas y acerca tu rey.",
+   "color": "w",
+   "fen": "8/8/8/4k3/8/8/8/3RK3 w - - 0 1",
+   "objective": "mate"
+  },
+  {
+   "id": "e03",
+   "title": "Rey y peón contra rey",
+   "goal": "Corona el peón usando la oposición.",
+   "color": "w",
+   "fen": "8/8/8/4k3/8/4K3/4P3/8 w - - 0 1",
+   "objective": "coronar"
+  },
+  {
+   "id": "e04",
+   "title": "Carrera de peones",
+   "goal": "Calcula quién corona antes y si hay jaques salvadores.",
+   "color": "w",
+   "fen": "8/1P6/8/8/8/8/6p1/4K2k w - - 0 1",
+   "objective": "coronar"
+  },
+  {
+   "id": "e05",
+   "title": "Defiende con torre",
+   "goal": "Philidor: mantén la torre en la sexta fila y busca tablas.",
+   "color": "b",
+   "fen": "8/8/3k4/8/3PK3/8/8/3r4 b - - 0 1",
+   "objective": "tablas"
+  },
+  {
+   "id": "e06",
+   "title": "Alfiles de distinto color",
+   "goal": "Con alfiles de distinto color, defiende el empate bloqueando la diagonal.",
+   "color": "b",
+   "fen": "8/8/4k3/8/3pK3/8/3B4/4b3 b - - 0 1",
+   "objective": "tablas"
+  }
+ ]
+}

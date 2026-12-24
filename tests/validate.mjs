@@ -1,0 +1,49 @@
+// Validación de contenido y reglas: ninguna jugada ilegal en catálogo,
+// cursos, puzzles ni finales; mates en 1 comprobados; reglas especiales.
+import { Chess } from 'chess.js';
+import data from '../src/data.json' with { type: 'json' };
+
+let errors = 0;
+const fail = (msg) => { console.error('✗', msg); errors++; };
+
+for (const c of data.catalog) {
+  const g = new Chess();
+  for (const m of c.moves) { try { g.move(m); } catch { fail(`catálogo ${c.id}: jugada ilegal ${m}`); } }
+}
+if (data.catalog.length < 24) fail('catálogo con menos de 24 aperturas');
+
+let userMoves = 0;
+for (const course of data.courses) {
+  for (const s of course.sections) for (const l of s.lines) {
+    const g = new Chess();
+    l.moves.forEach((m, i) => {
+      try { g.move(m); } catch { fail(`línea ${l.id} ply ${i}: ${m} ilegal en ${g.fen()}`); }
+      if ((i % 2 === 0) === (course.color === 'w')) userMoves++;
+    });
+    if (!Object.keys(l.notes).length) fail(`línea ${l.id} sin explicaciones`);
+  }
+}
+
+for (const p of data.puzzles) {
+  const g = new Chess(p.fen);
+  for (const m of p.solution) { try { g.move(m); } catch { fail(`puzzle ${p.id}: ${m} ilegal`); } }
+  if (p.theme === 'mate' && p.solution.length === 1 && !g.isCheckmate()) fail(`puzzle ${p.id} no es mate`);
+}
+if (data.puzzles.length < 20) fail('menos de 20 puzzles');
+
+for (const e of data.endgames) { try { new Chess(e.fen); } catch { fail(`final ${e.id}: FEN inválido`); } }
+if (data.endgames.length < 6) fail('menos de 6 finales');
+
+// Reglas especiales: enroque, captura al paso, coronación, ahogado.
+const g1 = new Chess(); ['e4','e5','Nf3','Nc6','Bc4','Bc5','O-O'].forEach(m=>g1.move(m));
+if (!g1.get('g1') || g1.get('g1').type !== 'k') fail('enroque corto falló');
+const g2 = new Chess(); ['e4','a6','e5','d5','exd6'].forEach(m=>g2.move(m));
+if (g2.get('d5')) fail('captura al paso falló');
+const g3 = new Chess('8/5P1k/8/8/8/8/8/6K1 w - - 0 1'); g3.move('f8=Q');
+if (!g3.get('f8') || g3.get('f8').type !== 'q') fail('coronación falló');
+const g4 = new Chess('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1');
+if (!g4.isStalemate()) fail('ahogado no detectado');
+
+console.log(`Catálogo: ${data.catalog.length} aperturas · Cursos: ${data.courses.length} (${userMoves} jugadas del alumno) · Puzzles: ${data.puzzles.length} · Finales: ${data.endgames.length}`);
+if (errors) { console.error(`${errors} errores`); process.exit(1); }
+console.log('✓ Todo el contenido es legal y los mates en 1 son mate.');
