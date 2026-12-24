@@ -8,6 +8,7 @@ export interface BoardOpts {
   targets?: string[];
   lastMove?: { from: string; to: string } | null;
   arrow?: { from: string; to: string } | null;
+  arrows?: { from: string; to: string; color?: string }[];
   interactive?: boolean;
   mini?: boolean;
 }
@@ -37,11 +38,16 @@ export function boardHTML(fen: string, opts: BoardOpts = {}): string {
     const p = piece ? `<img class="piece-img" decoding="sync" src="./piece/${piece.color}${PIECE_FILE[piece.type]}.svg" alt="" draggable="false">` : '';
     cells += `<div class="${cls}" data-sq="${sq}" ${opts.interactive ? `data-square="${sq}" role="button" aria-label="${sq}"` : ''}>${coord}${coordF}${p}</div>`;
   }
+  const arrowList = [...(opts.arrow ? [{ ...opts.arrow, color: '#3e7d3a' }] : []), ...(opts.arrows ?? [])];
   let arrow = '';
-  if (opts.arrow) {
-    const a = squareXY(opts.arrow.from, orientation), b = squareXY(opts.arrow.to, orientation);
-    const x1 = (a.x + .5) * 12.5, y1 = (a.y + .5) * 12.5, x2 = (b.x + .5) * 12.5, y2 = (b.y + .5) * 12.5;
-    arrow = `<svg class="arrows" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><marker id="ah" markerWidth="4" markerHeight="4" refX="2.6" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#3e7d3a"/></marker></defs><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3e7d3a" stroke-width="2.4" stroke-linecap="round" opacity="0.85" marker-end="url(#ah)"/></svg>`;
+  if (arrowList.length) {
+    const defs = arrowList.map((ar, i) => `<marker id="ah${i}" markerWidth="4" markerHeight="4" refX="2.6" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="${ar.color ?? '#3e7d3a'}"/></marker>`).join('');
+    const lines = arrowList.map((ar, i) => {
+      const a = squareXY(ar.from, orientation), b = squareXY(ar.to, orientation);
+      const x1 = (a.x + .5) * 12.5, y1 = (a.y + .5) * 12.5, x2 = (b.x + .5) * 12.5, y2 = (b.y + .5) * 12.5;
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ar.color ?? '#3e7d3a'}" stroke-width="2.4" stroke-linecap="round" opacity="0.85" marker-end="url(#ah${i})"/>`;
+    }).join('');
+    arrow = `<svg class="arrows" viewBox="0 0 100 100" preserveAspectRatio="none"><defs>${defs}</defs>${lines}</svg>`;
   }
   return `<div class="board ${opts.mini ? 'mini' : ''}" data-orientation="${orientation}">${cells}${arrow}</div>`;
 }

@@ -30,12 +30,12 @@ function nav() {
 const scrollByKey: Record<string, number> = {};
 function viewKey() { return tab + ':' + view.name; }
 let lastRenderedKey = '';
-function render(html: string, mode: 'keep' | 'restore' | 'top' = 'keep') {
+function render(html: string, mode: 'keep' | 'restore' | 'top' = 'keep', immersive = false) {
   if (mode === 'keep') scrollByKey[viewKey()] = window.scrollY;
   // La animación de entrada solo al cambiar de vista: si se repite en cada
   // repintado (cada jugada), toda la pantalla parpadea.
   const enter = viewKey() !== lastRenderedKey; lastRenderedKey = viewKey();
-  app.innerHTML = `<main${enter ? ' class="view-enter"' : ''}>${html}</main>${nav()}`;
+  app.innerHTML = `<main class="${enter ? 'view-enter ' : ''}${immersive ? 'immersive' : ''}">${html}</main>${immersive ? '' : nav()}`;
   window.scrollTo(0, mode === 'top' ? 0 : (scrollByKey[viewKey()] ?? 0));
   playPendingAnim();
 }
@@ -195,7 +195,11 @@ function viewCourse(id: string) {
 /* ---------- ENTRENADOR DE LÍNEAS + REPASOS ---------- */
 interface TrainState {
   course: any; line: any; game: Chess; ply: number; selected: string | null;
-  feedback: string; arrow: any; last: any; mistakes: number; queue: any[]; sessionMin?: number; started: number; doneCount: number; mode: 'guided' | 'practice'; guidedMsg: string; pendingAlt: any; phase: 'learn' | 'repeat' | 'practice'; chunk: number; chunkEnds: number[];
+  feedback: string; arrow: any; last: any; mistakes: number; queue: any[]; sessionMin?: number; started: number; doneCount: number; mode: 'guided' | 'practice'; guidedMsg: string; pendingAlt: any;
+  phase: 'learn' | 'repeat' | 'practice' | 'hard' | 'final'; chunk: number; chunkEnds: number[];
+  hardPlies: number[]; hardIndex: number; hardDone: boolean;
+  counters: { error: number; duda: number; correcto: number };
+  evalLabel: string; evalFen: string; evaluating: boolean; phrase: string;
 }
 let T: TrainState | null = null;
 let R: any = null; // repaso suelto
@@ -214,7 +218,7 @@ function chunkEnds(line: any, color: string): number[] {
   if (!ends.length || ends[ends.length - 1] !== line.moves.length) ends.push(line.moves.length);
   return [...new Set(ends)];
 }
-function chunkEnd() { return T ? (T.phase === 'practice' ? T.line.moves.length : T.chunkEnds[T.chunk]) : 0; }
+function chunkEnd() { return T ? (T.phase === 'learn' || T.phase === 'repeat' ? T.chunkEnds[T.chunk] : T.line.moves.length) : 0; }
 function briefText(lineId: string, ply: number): string {
   const t = bookText(lineId, ply);
   const cut = t.indexOf('. ');
@@ -224,11 +228,93 @@ function startLine(courseId: string, lineId: string, queue: any[] = [], sessionM
   const course = courseById(courseId);
   const line = course.sections.flatMap((s: any) => s.lines).find((l: any) => l.id === lineId);
   const m = mode ?? (lineState(lineId).stage === 'nueva' ? 'guided' : 'practice');
-  T = { course, line, game: new Chess(), ply: 0, selected: null, feedback: '', arrow: null, last: null, mistakes: 0, queue, sessionMin, started: Date.now(), doneCount: 0, mode: m, guidedMsg: '', pendingAlt: null, phase: m === 'guided' ? 'learn' : 'practice', chunk: 0, chunkEnds: chunkEnds(line, course.color) };
+  T = { course, line, game: new Chess(), ply: 0, selected: null, feedback: '', arrow: null, last: null, mistakes: 0, queue, sessionMin, started: Date.now(), doneCount: 0, mode: m, guidedMsg: '', pendingAlt: null, phase: m === 'guided' ? 'learn' : 'practice', chunk: 0, chunkEnds: chunkEnds(line, course.color), hardPlies: [], hardIndex: 0, hardDone: false, counters: { error: 0, duda: 0, correcto: 0 }, evalLabel: '', evalFen: '', evaluating: false, phrase: '' };
   view = { name: 'train' }; tab = 'aperturas';
   advanceOpponent();
 }
 function isUserPly(ply: number, color: string) { return (ply % 2 === 0) === (color === 'w'); }
+
+/* Evaluación de la lección, siempre desde la perspectiva del alumno:
+   positivo = ventaja para ti juegues con blancas o con negras.
+   Stockfish en vivo con nodos fijos (determinista) y caché por posición,
+   para que repetir tramos no recalcule lo ya valorado. */
+const LESSON_NODES = 200000;
+const evalCache = new Map<string, { cp: number; label: string }>();
+function studentCp(scoreCp: number | null, mate: number | null, turn: string, color: string): { cp: number; label: string } {
+  // scoreCp/mate vienen desde el bando al que le toca mover en esa posición.
+  const sign = turn === color ? 1 : -1;
+  if (mate !== null) {
+    const m = sign * mate;
+    return { cp: m > 0 ? 10000 - m * 10 : -10000 - m * 10, label: (m > 0 ? '#' : '-#') + Math.abs(m) };
+  }
+  const cp = sign * (scoreCp ?? 0);
+  const v = cp / 100;
+  return { cp, label: (v > 0 ? '+' : '') + v.toFixed(2) };
+}
+async function evalFen(fen: string, color: string) {
+  const key = color + '|' + fen;
+  const hit = evalCache.get(key);
+  if (hit) return hit;
+  const a = await engine.analyze(fen, LESSON_NODES, 20);
+  const turn = fen.split(' ')[1] ?? 'w';
+  const r = studentCp(a.scoreCp, a.mate, turn, color);
+  evalCache.set(key, r);
+  return r;
+}
+function refreshLessonEval() {
+  if (!T || T.ply >= T.line.moves.length || !isUserPly(T.ply, T.course.color)) return;
+  const fen = T.game.fen();
+  if (T.evalFen === fen) return;
+  T.evalFen = fen;
+  const cached = evalCache.get(T.course.color + '|' + fen);
+  if (cached) { T.evalLabel = cached.label; return; }
+  const mine = T;
+  evalFen(fen, T.course.color).then(r => {
+    if (T !== mine || T.evalFen !== fen) return;
+    T.evalLabel = r.label;
+    const el = document.getElementById('lesson-eval');
+    if (el) el.textContent = 'Evaluación ' + r.label;
+  }).catch(() => undefined);
+}
+function countersHTML(todo: number) {
+  if (!T) return '';
+  const c = T.counters;
+  return `<div class="counters" aria-label="Contadores de repaso">
+    <span><b>${todo}</b>POR HACER</span><span class="bad"><b>${c.error}</b>ERROR</span>
+    <span class="warn"><b>${c.duda}</b>DUDA</span><span class="ok"><b>${c.correcto}</b>CORRECTO</span></div>`;
+}
+function todoCount(): number {
+  if (!T) return 0;
+  if (T.phase === 'hard') return Math.max(0, T.hardPlies.length - T.hardIndex);
+  let n = 0;
+  for (let ply = T.ply; ply < T.line.moves.length; ply++) if (isUserPly(ply, T.course.color)) n++;
+  return n;
+}
+function setupHardPosition() {
+  if (!T) return;
+  const target = T.hardPlies[T.hardIndex];
+  T.game = new Chess(); T.last = null; T.selected = null; T.arrow = null; T.feedback = ''; T.pendingAlt = null;
+  for (let i = 0; i < target; i++) { const mv = T.game.move(T.line.moves[i]); T.last = { from: mv.from, to: mv.to }; }
+  T.ply = target; T.phrase = 'Error anterior'; T.evalFen = '';
+  refreshLessonEval(); renderTrain();
+}
+function startHard() {
+  if (!T) return;
+  T.phase = 'hard'; T.hardIndex = 0; T.guidedMsg = '';
+  setupHardPosition();
+}
+function startFinal() {
+  if (!T) return;
+  T.phase = 'final'; T.game = new Chess(); T.ply = 0; T.selected = null; T.arrow = null; T.last = null;
+  T.feedback = ''; T.pendingAlt = null; T.phrase = '¡Última vez!'; T.evalFen = '';
+  advanceOpponent();
+}
+function afterMainFlow() {
+  if (!T) return;
+  if (!T.hardDone && T.hardPlies.length) { T.hardDone = true; startHard(); return; }
+  if (T.mode === 'guided' && T.phase !== 'final') { startFinal(); return; }
+  finishLine();
+}
 function advanceOpponent() {
   if (!T) return;
   if (T.ply >= chunkEnd()) return chunkDone();
@@ -245,20 +331,23 @@ function advanceOpponent() {
     const exp = new Chess(T.game.fen()).move(T.line.moves[T.ply]);
     T.arrow = { from: exp.from, to: exp.to };
   }
+  if (T.phase === 'repeat') T.phrase = 'Juega la jugada que aprendiste';
+  refreshLessonEval();
   renderTrain();
 }
 function chunkDone() {
   if (!T) return;
   if (T.phase === 'learn') {
     // Repetir el tramo recién aprendido, desde el principio y sin flecha.
-    T.phase = 'repeat'; T.game = new Chess(); T.ply = 0; T.selected = null; T.arrow = null; T.last = null; T.guidedMsg = '';
+    T.phase = 'repeat'; T.game = new Chess(); T.ply = 0; T.selected = null; T.arrow = null; T.last = null; T.guidedMsg = ''; T.evalFen = '';
     advanceOpponent(); return;
   }
   if (T.phase === 'repeat' && T.chunk < T.chunkEnds.length - 1) {
     T.chunk++; T.phase = 'learn'; T.guidedMsg = '';
     advanceOpponent(); return;
   }
-  finishLine();
+  // Fin del flujo principal: jugadas difíciles -> última vez -> resumen.
+  afterMainFlow();
 }
 let typeTimer: any = null;
 function typewrite(elId: string, text: string) {
@@ -313,62 +402,155 @@ function renderTrain() {
   const userTurn = T.ply < T.line.moves.length && isUserPly(T.ply, T.course.color);
   const targets = T.selected ? T.game.moves({ square: T.selected as never, verbose: true }).map((m: any) => m.to) : [];
   const learn = T.phase === 'learn';
-  const dots = T.mode === 'guided'
-    ? `<div class="chunks" aria-label="Tramo ${T.chunk + 1} de ${T.chunkEnds.length}">${T.chunkEnds.map((_, i) =>
-        `<span class="chunkdot ${i < T.chunk ? 'done' : i === T.chunk ? (T.phase === 'repeat' ? 'repeat' : 'on') : ''}"></span>`).join('')}</div>` : '';
-  render(`${header(T.course.name, T.line.title)}
-  <div class="row between"><button class="btn ghost" data-action="course" data-id="${T.course.id}">← Salir</button>
-  <button class="btn bookbtn" data-action="book-open" data-course="${T.course.id}" data-line="${T.line.id}">📖 Libro</button></div>
-  ${dots}
-  <div class="boardwrap" id="board">${boardHTML(T.game.fen(), { orientation: T.course.color, selected: T.selected, targets, lastMove: T.last, arrow: T.arrow, interactive: userTurn && !T.feedback && !T.pendingAlt })}</div>
-  ${learn && userTurn && !T.feedback ? `<div class="feedback">
-    ${briefText(T.line.id, T.ply) ? `<p>${esc(briefText(T.line.id, T.ply))}</p>` : ''}
-    ${T.guidedMsg ? `<p>${esc(T.guidedMsg)}</p>` : ''}</div>` : ''}
-  ${T.pendingAlt ? `<div class="feedback alt">
-      <p>${T.pendingAlt.quality === 'buena' ? '✅' : T.pendingAlt.quality === 'imprecisión' ? '🟡' : '🟠'} <b>${esc(T.pendingAlt.san)}</b>: <b>${esc(T.pendingAlt.quality)}</b>${T.pendingAlt.cp !== undefined ? ` (${T.pendingAlt.cp > 0 ? '+' : ''}${(T.pendingAlt.cp / 100).toFixed(2)} frente a la principal)` : ''}.</p>
-      <p>${esc(T.pendingAlt.why)}</p>
-      <div class="row"><button class="btn primary" data-action="alt-accept">Cambiar a ${esc(T.pendingAlt.san)}</button>
-      <button class="btn" data-action="alt-decline">Quedarme con ${esc(T.line.moves[T.ply])}</button></div></div>` : ''}
-  ${T.feedback ? `<div class="feedback">${T.feedback}<div class="row"><button class="btn primary" data-action="retry">Repetirla</button></div></div>`
-    : learn ? ''
-    : `<div class="row center"><button class="btn" data-action="hint">💡 Pista</button><button class="btn" data-action="idea">🧠 Idea</button><button class="btn" data-action="analysis-fen">🔎 Motor</button></div>`}`);
+  const total = T.line.moves.length;
+  const pct = Math.min(100, Math.round(100 * T.ply / Math.max(1, total)));
+  const dev = T.pendingAlt;
+  const arrows = dev
+    ? [{ from: dev.from, to: dev.to, color: '#d64541' },
+       { from: dev.expFrom, to: dev.expTo, color: '#3e7d3a' }]
+    : undefined;
+  // Una sola frase breve abajo: explicación en aprender, consigna en repaso.
+  let phrase = '';
+  if (T.evaluating) phrase = 'Valorando tu jugada…';
+  else if (dev) phrase = '';
+  else if (T.guidedMsg) phrase = T.guidedMsg;
+  else if (learn && userTurn) phrase = briefText(T.line.id, T.ply);
+  else if (T.phase === 'repeat') phrase = 'Juega la jugada que aprendiste';
+  else if (T.phase === 'hard') phrase = 'Error anterior';
+  else if (T.phase === 'final') phrase = '¡Última vez!';
+  const showCounters = T.phase === 'hard' || T.phase === 'final';
+  render(`<div class="lesson">
+  <div class="lesson-top">
+    <button class="iconbtn" data-action="course" data-id="${T.course.id}" aria-label="Salir">✕</button>
+    <div class="lesson-title">${esc(T.line.title)}</div>
+    <button class="iconbtn" data-action="book-open" data-course="${T.course.id}" data-line="${T.line.id}" aria-label="Libro">📖</button>
+  </div>
+  <div class="lesson-progress"><i style="width:${pct}%"></i></div>
+  <div class="lesson-eval" id="lesson-eval">Evaluación ${T.evalLabel || '…'}</div>
+  <div class="boardwrap lesson-board" id="board">${boardHTML(T.game.fen(), { orientation: T.course.color, selected: T.selected, targets, lastMove: T.last, arrow: dev ? null : T.arrow, arrows, interactive: userTurn && !T.feedback && !dev && !T.evaluating })}</div>
+  ${showCounters ? countersHTML(todoCount()) : ''}
+  ${dev ? `<div class="deviation">
+      <p class="dev-numbers">Jugada de la línea: <b>${esc(dev.lineLabel)}</b> · Tu jugada: <b>${esc(dev.userLabel)}</b></p>
+      <p>${dev.quality === 'buena' ? '✅' : dev.quality === 'imprecisión' ? '🟡' : '🟠'} <b>${esc(dev.san)}</b> es <b>${esc(dev.quality)}</b>.${dev.why ? ' ' + esc(dev.why) : ''}</p>
+      <div class="row center">
+        <button class="btn primary" data-action="alt-decline">Seguir con ${esc(T.line.moves[T.ply])}</button>
+        <button class="btn" data-action="alt-accept">Cambiar a ${esc(dev.san)}</button>
+      </div></div>`
+    : T.feedback ? `<div class="feedback">${T.feedback}<div class="row center"><button class="btn primary" data-action="retry">Repetirla</button></div></div>`
+    : `<p class="lesson-phrase">${esc(phrase)}</p>
+       <div class="row center lesson-tools">
+         ${learn ? '' : '<button class="btn" data-action="hint">💡 Pista</button>'}
+         <button class="btn" data-action="idea">🧠 Idea</button>
+       </div>`}
+  </div>`, 'keep', true);
+}
+/* Criterio de repertorio: forman parte de la apertura la jugada de la línea,
+   las alternativas curadas en los datos y cualquier jugada legal cuya pérdida
+   frente a la jugada de la línea sea ≤ 1,80 peones según Stockfish (200k
+   nodos). Esas se valoran (buena ≤0,30 · imprecisión ≤0,90 · error >0,90) y
+   el alumno elige. Una pérdida mayor = fuera del repertorio: se rechaza sin
+   castigo ni SRS. Si el motor no carga, se mantiene el comportamiento
+   anterior: solo valen la línea y las alternativas curadas. */
+const REPERTOIRE_MAX_LOSS_CP = 180;
+function qualityOf(lossCp: number): string {
+  return lossCp <= 30 ? 'buena' : lossCp <= 90 ? 'imprecisión' : 'error';
+}
+function recordMistake(playedSan: string) {
+  if (!T) return;
+  T.mistakes++; T.counters.error++;
+  if (!T.hardPlies.includes(T.ply)) T.hardPlies.push(T.ply);
+  srsAnswer(`${T.course.id}:${T.line.id}:${T.ply}`, T.game.fen(), T.line.moves[T.ply],
+    `${T.course.name} · ${T.line.title}`, false, playedSan);
+}
+function playExpected(mv: any) {
+  if (!T) return;
+  const expectedSan = T.line.moves[T.ply];
+  if (T.phase !== 'learn') {
+    T.counters.correcto++;
+    srsAnswer(`${T.course.id}:${T.line.id}:${T.ply}`, T.game.fen(), expectedSan,
+      `${T.course.name} · ${T.line.title}`, true);
+  }
+  T.game.move(expectedSan); T.last = { from: mv.from, to: mv.to }; queueAnim(mv);
+  T.ply++; T.selected = null; T.arrow = null; T.guidedMsg = ''; T.phrase = '';
+  if (T.phase === 'hard') {
+    T.hardIndex++;
+    if (T.hardIndex < T.hardPlies.length) { setupHardPosition(); return; }
+    if (T.mode === 'guided') { startFinal(); return; }
+    finishLine(); return;
+  }
+  advanceOpponent();
+}
+async function evaluateDeviation(mv: any, alt: any) {
+  if (!T) return;
+  const mine = T;
+  const ply = T.ply;
+  const expectedSan = T.line.moves[ply];
+  const expProbe = new Chess(T.game.fen());
+  const expMv = expProbe.move(expectedSan);
+  const userProbe = new Chess(T.game.fen());
+  userProbe.move(mv.san);
+  T.evaluating = true; T.selected = null; T.guidedMsg = '';
+  renderTrain();
+  try {
+    const [lineEval, userEval] = await Promise.all([
+      evalFen(expProbe.fen(), T.course.color),
+      evalFen(userProbe.fen(), T.course.color),
+    ]);
+    if (T !== mine || T.ply !== ply) return;
+    T.evaluating = false;
+    const loss = lineEval.cp - userEval.cp;
+    if (!alt && loss > REPERTOIRE_MAX_LOSS_CP) {
+      // Fuera del repertorio: sin castigo, sin SRS, a elegir otra.
+      T.guidedMsg = 'Esta jugada no forma parte de esta apertura. Elige otra';
+      renderTrain(); return;
+    }
+    const quality = alt?.quality ?? qualityOf(loss);
+    // Continuación si cambia: la curada, o la mejor línea del motor tras su jugada.
+    let continuation: string[] = alt?.continuation ?? [];
+    if (!alt) {
+      const a = await engine.analyze(userProbe.fen(), LESSON_NODES, 20);
+      if (T !== mine || T.ply !== ply) return;
+      continuation = pvSans(userProbe.fen(), a.pv, 14);
+    }
+    const countsAsMistake = T.phase !== 'learn' && quality !== 'buena';
+    if (countsAsMistake) recordMistake(mv.san);
+    T.pendingAlt = {
+      san: mv.san, from: mv.from, to: mv.to, expFrom: expMv.from, expTo: expMv.to,
+      quality, why: alt?.why ?? '', continuation,
+      lineLabel: lineEval.label, userLabel: userEval.label, loss,
+    };
+    renderTrain();
+  } catch {
+    if (T !== mine) return;
+    T.evaluating = false;
+    // Sin motor: comportamiento anterior (solo línea y alternativas curadas).
+    if (alt) {
+      T.pendingAlt = { san: mv.san, from: mv.from, to: mv.to, expFrom: expMv.from, expTo: expMv.to,
+        quality: alt.quality, why: alt.why, continuation: alt.continuation,
+        lineLabel: '—', userLabel: '—', loss: 0 };
+      renderTrain(); return;
+    }
+    if (T.phase === 'learn') {
+      T.guidedMsg = 'Esta jugada no forma parte de esta apertura. Elige otra';
+      renderTrain(); return;
+    }
+    recordMistake(mv.san);
+    T.arrow = { from: expMv.from, to: expMv.to };
+    const note = noteFor(T.line, T.ply);
+    T.feedback = `<p>❌ <b>${esc(mv.san)}</b> no es de esta línea. Es <b>${esc(expectedSan)}</b>.</p>
+      ${briefText(T.line.id, T.ply) ? `<p>${esc(briefText(T.line.id, T.ply))}</p>` : note ? `<p>${esc(note)}</p>` : ''}`;
+    renderTrain();
+  }
 }
 function trainMove(from: string, to: string) {
-  if (!T || T.feedback) return;
+  if (!T || T.feedback || T.pendingAlt || T.evaluating) return;
   const expectedSan = T.line.moves[T.ply];
   const probe = new Chess(T.game.fen());
   let mv: any;
   try { mv = probe.move({ from, to, promotion: 'q' }); } catch { return; }
-  if (mv.san !== expectedSan) {
-    const alt = (T.line.alternatives?.[String(T.ply)] ?? []).find((o: any) => o.san === mv.san);
-    if (alt) { T.pendingAlt = alt; T.selected = null; renderTrain(); return; }
-  }
-  if (T.phase === 'learn') {
-    if (mv.san === expectedSan) {
-      T.game.move(expectedSan); T.last = { from: mv.from, to: mv.to }; queueAnim(mv); T.ply++; T.selected = null; T.arrow = null; T.guidedMsg = '';
-      advanceOpponent();
-    } else {
-      T.guidedMsg = `${mv.san} no es de esta línea${(T.line.alternatives?.[String(T.ply)] ?? []).length ? '; aquí también valen ' + T.line.alternatives[String(T.ply)].map((o: any) => o.san).join(', ') : ''}.`;
-      T.selected = null; renderTrain();
-    }
-    return;
-  }
-  const key = `${T.course.id}:${T.line.id}:${T.ply}`;
-  const label = `${T.course.name} · ${T.line.title}`;
-  if (mv.san === expectedSan) {
-    srsAnswer(key, T.game.fen(), expectedSan, label, true);
-    T.game.move(expectedSan); T.last = { from: mv.from, to: mv.to }; queueAnim(mv); T.ply++; T.selected = null; T.arrow = null;
-    advanceOpponent();
-  } else {
-    srsAnswer(key, T.game.fen(), expectedSan, label, false, mv.san);
-    T.mistakes++;
-    const exp = new Chess(T.game.fen()).move(expectedSan);
-    T.arrow = { from: exp.from, to: exp.to }; T.selected = null;
-    const note = noteFor(T.line, T.ply);
-    T.feedback = `<p>❌ <b>${esc(mv.san)}</b> no es de esta línea${(T.line.alternatives?.[String(T.ply)] ?? []).length ? '; aquí también valen ' + T.line.alternatives[String(T.ply)].map((o: any) => o.san).join(', ') : ''}. Es <b>${esc(expectedSan)}</b>.</p>
-      ${briefText(T.line.id, T.ply) ? `<p>${esc(briefText(T.line.id, T.ply))}</p>` : note ? `<p>${esc(note)}</p>` : ''}`;
-    renderTrain();
-  }
+  if (mv.san === expectedSan) { playExpected(mv); return; }
+  const alt = (T.line.alternatives?.[String(T.ply)] ?? []).find((o: any) => o.san === mv.san);
+  void evaluateDeviation(mv, alt);
 }
 function finishLine() {
   if (!T) return;
@@ -379,6 +561,7 @@ function finishLine() {
   markToday(); save();
   const next = T.queue.shift();
   const mistakes = T.mistakes, title = T.line.title;
+  const counters = countersHTML(0);
   const courseId = T.course.id, lineId = T.line.id;
   // El tablero se queda con la posición final para estudiarla; T se conserva
   // para poder analizar esa posición con el motor.
@@ -386,16 +569,16 @@ function finishLine() {
     <p class="small center">Posición final</p>`;
   if (next) {
     (window as any).__next = next;
-    render(`${header('Sesión', '')}<div class="card center celebrate"><div class="stars">${mistakes===0?"★★★":mistakes<=2?"★★☆":"★☆☆"}</div><h2>✅ ${esc(title)}</h2>
-      <p>${mistakes ? `Con ${mistakes} error(es): esas posiciones ya están en tu repaso espaciado.` : 'Sin errores. Así se sube a 2000.'}</p></div>
+    render(`${header('Sesión', '')}<div class="card center celebrate"><div class="stars">${mistakes===0?"★★★":mistakes<=2?"★★☆":"★☆☆"}</div><h2>¡Buen trabajo!</h2>
+      <p>${esc(title)}${mistakes ? ` · con ${mistakes} error(es): esas posiciones ya están en tu repaso espaciado.` : ' · sin errores.'}</p>${counters}</div>
       ${board}
       <div class="row center"><button class="btn primary" data-action="next-in-queue">Siguiente ejercicio</button>
       <button class="btn" data-action="analysis-fen">🔎 Analizar posición</button>
       <button class="btn ghost" data-action="tab" data-tab="hoy">Terminar por hoy (puedes seguir libre)</button></div>`);
     return;
   }
-  render(`${header(guided ? 'Línea aprendida' : 'Línea completada', '')}<div class="card center celebrate"><div class="stars">${mistakes===0?"★★★":mistakes<=2?"★★☆":"★☆☆"}</div><h2>✅ ${esc(title)}</h2>
-    <p>${guided ? '' : mistakes ? `${mistakes} error(es).` : 'Sin errores.'}</p></div>
+  render(`${header(guided ? 'Línea aprendida' : 'Línea completada', '')}<div class="card center celebrate"><div class="stars">${mistakes===0?"★★★":mistakes<=2?"★★☆":"★☆☆"}</div><h2>¡Buen trabajo!</h2>
+    <p>${esc(title)}${mistakes ? ` · ${mistakes} error(es).` : ' · sin errores.'}</p>${counters}</div>
     ${board}
     <div class="row center">${guided ? `<button class="btn primary" data-action="train" data-mode="practice" data-course="${courseId}" data-line="${lineId}">🎯 Practicarla ahora</button>` : ''}
     <button class="btn ${guided ? '' : 'primary'}" data-action="course" data-id="${courseId}">Otra línea</button>
@@ -747,7 +930,7 @@ function viewMas() {
   </div>
   <h3 class="sec">Acerca de</h3>
   <div class="card small">
-    <p><b>Chess Cross</b> v0.6 · PWA instalable y offline.</p>
+    <p><b>Chess Cross</b> v0.7 · PWA instalable y offline.</p>
     <p>Motor: ${ENGINE_INFO}. Stockfish es software libre GPL-3.0; el texto de la licencia va en <span class="mono">engine/GPL-3.0.txt</span> y el código fuente está en github.com/nmrugg/stockfish.js y github.com/official-stockfish/Stockfish.</p>
     <p>Reglas: chess.js (BSD-2-Clause). Piezas: conjunto cburnett de Colin M.L. Burnett (SVG de Lichess), usado bajo licencia BSD. Tablero, cursos y explicaciones: propios. Sin marca ni contenidos de Lotus Chess.</p>
   </div>`);
@@ -797,14 +980,22 @@ app.addEventListener('click', async (e) => {
   else if (a === 'book-prev' && B) bookGo(B.ply - 1);
   else if (a === 'book-next' && B) bookGo(B.ply + 1);
   else if (a === 'alt-accept' && T?.pendingAlt) {
-    const alt = T.pendingAlt; T.pendingAlt = null;
+    const alt = T!.pendingAlt; T.pendingAlt = null;
     T.line = { ...T.line, moves: [...T.line.moves.slice(0, T.ply), alt.san, ...alt.continuation],
                alternatives: {}, title: T.line.title + ' · vía ' + alt.san };
     const mv = T.game.move(alt.san); T.last = { from: mv.from, to: mv.to }; queueAnim(mv); T.ply++; T.selected = null; T.arrow = null; T.guidedMsg = '';
     T.chunkEnds = chunkEnds(T.line, T.course.color);
-    if (T.phase !== 'learn') srsAnswer(`${T.course.id}:${T.line.id}:${T.ply - 1}`, T.game.fen(), alt.san, `${T.course.name} · ${T.line.title}`, true);
-    advanceOpponent(); }
-  else if (a === 'alt-decline' && T) { T.pendingAlt = null; renderTrain(); advanceOpponent(); }
+    if (T.chunk >= T.chunkEnds.length) T.chunk = T.chunkEnds.length - 1;
+    const plyNow = T.ply; T.hardPlies = T.hardPlies.filter(h => h < plyNow);
+    if (T.phase === 'hard') { T.hardIndex++; if (T.hardIndex < T.hardPlies.length) setupHardPosition(); else if (T.mode === 'guided') startFinal(); else finishLine(); }
+    else advanceOpponent(); }
+  else if (a === 'alt-decline' && T) {
+    T.pendingAlt = null;
+    if (T.phase === 'learn') {
+      const exp = new Chess(T.game.fen()).move(T.line.moves[T.ply]);
+      T.arrow = { from: exp.from, to: exp.to };
+    }
+    renderTrain(); }
   else if (a === 'session') startSession(+el.dataset.min!);
   else if (a === 'catcolor') { catalogColor = el.dataset.v!; viewAperturas(); }
   else if (a === 'opening') {
@@ -818,10 +1009,12 @@ app.addEventListener('click', async (e) => {
   else if (a === 'train') startLine(el.dataset.course!, el.dataset.line!, [], undefined, el.dataset.mode as any);
   else if (a === 'retry' && T) { T.feedback = ''; T.arrow = null; renderTrain(); }
   else if (a === 'hint' && T) {
+    T.counters.duda++;
     const exp = new Chess(T.game.fen()).move(T.line.moves[T.ply]);
     T.arrow = { from: exp.from, to: exp.to }; renderTrain();
   }
   else if (a === 'idea' && T) {
+    T.counters.duda++;
     const note = noteFor(T.line, T.ply);
     T.feedback = `<p>${esc(briefText(T.line.id, T.ply) || note || T.line.goal)}</p>`;
     renderTrain();

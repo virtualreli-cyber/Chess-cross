@@ -1,6 +1,6 @@
 {
   "name": "chess-cross",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Chess Cross — PWA personal de entrenamiento de ajedrez",
   "main": "index.js",
   "directories": {

@@ -24,13 +24,16 @@ check('Curso Italiana con método Aprender/Practicar', doc.body.textContent.incl
 
 // Aprender por tramos: flecha + explicación breve, sin textos meta
 click(doc.querySelector('[data-action="train"][data-mode="guided"]'));
-check('Sin textos meta ni botón de hacerla por mí',
+check('Lección inmersiva: tablero grande, progreso fino, evaluación, sin nav ni textos meta',
   !doc.body.textContent.includes('Aprender guiado') && !doc.body.textContent.includes('La jugada es') &&
   !doc.querySelector('[data-action="guided-next"]') && !!doc.querySelector('.arrows') &&
-  doc.querySelectorAll('.chunkdot').length === 3);
+  !!doc.querySelector('.lesson-board') && !!doc.querySelector('.lesson-progress') &&
+  doc.body.textContent.includes('Evaluación') && !doc.querySelector('nav.bottom'));
 click(doc.querySelector('[data-square="d2"]'));
 click(doc.querySelector('[data-square="d4"]'));
-check('Fallo al aprender sin castigo', doc.body.textContent.includes('no es de esta línea'));
+await sleep(300);
+check('Jugada fuera del repertorio: mensaje exacto, sin castigo',
+  doc.body.textContent.includes('Esta jugada no forma parte de esta apertura. Elige otra'));
 let saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1') ?? '{"srs":{}}');
 check('Fallo al aprender NO entra en SRS', !Object.values(saved.srs ?? {}).some(r => r.lapses >= 1));
 const play = async (from, to) => { click(doc.querySelector(`[data-square="${from}"]`)); click(doc.querySelector(`[data-square="${to}"]`)); await sleep(650); };
@@ -42,7 +45,7 @@ check('Movimiento sin parpadeo: una sola pieza, sin clon ni ocultación',
 check('Resaltado salida/llegada del rival (e7→e5)', doc.querySelector('.sq.last-from')?.dataset.sq === 'e7' && doc.querySelector('.sq.last-to')?.dataset.sq === 'e5');
 // Tramo 1: Nf3, Bc4, c3 -> repetir tramo sin flecha
 await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
-check('Tras el tramo, repetición sin flecha', !doc.querySelector('.arrows') && !!doc.querySelector('.chunkdot.repeat'));
+check('Tras el tramo, repetición sin flecha con su frase', !doc.querySelector('.arrows') && doc.body.textContent.includes('Juega la jugada que aprendiste'));
 await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
 // Tramo 2 guiado y repetición acumulada
 check('Segundo tramo con flecha', !!doc.querySelector('.arrows'));
@@ -54,7 +57,16 @@ await play('h2', 'h3'); await play('b1', 'd2'); await play('d2', 'f1'); await pl
 await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
 await play('d2', 'd3'); await play('c4', 'b3'); await play('e1', 'g1'); await play('f1', 'e1');
 await play('h2', 'h3'); await play('b1', 'd2'); await play('d2', 'f1'); await play('e4', 'd5');
-check('Línea aprendida por tramos y ofrece practicar', doc.body.textContent.includes('Línea aprendida') && doc.body.textContent.includes('Practicarla ahora'));
+check('Última vez con contadores POR HACER/ERROR/DUDA/CORRECTO',
+  doc.body.textContent.includes('¡Última vez!') && doc.body.textContent.includes('POR HACER') &&
+  doc.body.textContent.includes('ERROR') && doc.body.textContent.includes('DUDA') &&
+  doc.body.textContent.includes('CORRECTO') && !!doc.querySelector('.counters'));
+await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4'); await play('c2', 'c3');
+await play('d2', 'd3'); await play('c4', 'b3'); await play('e1', 'g1'); await play('f1', 'e1');
+await play('h2', 'h3'); await play('b1', 'd2'); await play('d2', 'f1'); await play('e4', 'd5');
+check('¡Buen trabajo! con estrellas, contadores y ofrece practicar',
+  doc.body.textContent.includes('¡Buen trabajo!') && !!doc.querySelector('.stars') &&
+  !!doc.querySelector('.counters') && doc.body.textContent.includes('Practicarla ahora'));
 check('Fin de lección conserva el tablero con la posición final', !!doc.querySelector('#board .board:not(.mini)') && doc.body.textContent.includes('Posición final') && !!doc.querySelector('[data-action="analysis-fen"]') && !!doc.querySelector('.sq.last-to'));
 saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
 check('Estado línea = guiada', Object.values(saved.lineState ?? {}).some(s => s.stage === 'guiada'));
@@ -68,6 +80,7 @@ await sleep(700);
 check('Práctica: jugada correcta aceptada', doc.querySelector('.sq.last-to')?.dataset.sq === 'e5');
 click(doc.querySelector('[data-square="d2"]'));
 click(doc.querySelector('[data-square="d4"]'));
+await sleep(300);
 check('Fallo en práctica muestra flecha y explicación', doc.body.textContent.includes('no es de esta línea') && !!doc.querySelector('.arrows'));
 saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
 check('Error de práctica guardado en SRS', Object.values(saved.srs).some(r => r.lapses === 1));
@@ -76,6 +89,16 @@ click(doc.querySelector('[data-square="g1"]'));
 click(doc.querySelector('[data-square="f3"]'));
 await sleep(700);
 check('Tras repetir, la línea avanza', doc.querySelector('.sq.last-to')?.dataset.sq === 'c6');
+// Completar la práctica: al final, repaso de la jugada difícil
+await play('f1', 'c4'); await play('c2', 'c3'); await play('d2', 'd3'); await play('c4', 'b3');
+await play('e1', 'g1'); await play('f1', 'e1'); await play('h2', 'h3'); await play('b1', 'd2');
+await play('d2', 'f1'); await play('e4', 'd5');
+check('Jugadas difíciles: Error anterior con contadores',
+  doc.body.textContent.includes('Error anterior') && !!doc.querySelector('.counters') &&
+  doc.body.textContent.includes('POR HACER'));
+await play('g1', 'f3');
+check('Tras la difícil, ¡Buen trabajo! con contadores',
+  doc.body.textContent.includes('¡Buen trabajo!') && !!doc.querySelector('.counters'));
 
 // Libro + alternativa válida + Mis aperturas + análisis
 click(doc.querySelector('[data-action="course"]'));
@@ -97,10 +120,16 @@ click(doc.querySelector('[data-action="train"][data-mode="guided"]'));
 await play('e2', 'e4'); await play('g1', 'f3'); await play('f1', 'c4');
 // En ply 6 la principal es c3; d3 es alternativa buena -> oferta de cambio
 click(doc.querySelector('[data-square="d2"]')); click(doc.querySelector('[data-square="d3"]'));
-check('Alternativa válida valorada y oferta de cambio', doc.body.textContent.includes('buena') && !!doc.querySelector('[data-action="alt-accept"]'));
+await sleep(300);
+check('Desviación valorada: comparación, flechas roja/verde y elección',
+  doc.body.textContent.includes('Jugada de la línea:') && doc.body.textContent.includes('Tu jugada:') &&
+  doc.body.textContent.includes('buena') && !!doc.querySelector('[data-action="alt-accept"]') &&
+  !!doc.querySelector('[data-action="alt-decline"]') &&
+  doc.querySelectorAll('.arrows line').length === 2);
 click(doc.querySelector('[data-action="alt-accept"]'));
 await sleep(700);
 check('Cambio de línea aceptado y rival responde', doc.body.textContent.includes('vía d3'));
+click(doc.querySelector('[data-action="course"]'));
 click(doc.querySelector('[data-tab="hoy"]'));
 check('Mis aperturas visible en Hoy', doc.body.textContent.includes('Mis aperturas') && doc.body.textContent.includes('Seguir donde iba'));
 click(doc.querySelector('[data-action="analysis"]'));

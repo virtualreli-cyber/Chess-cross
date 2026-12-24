@@ -186,3 +186,34 @@ main.view-enter>*{animation:rise .25s ease both}
 .chunkdot.repeat{background:var(--plum2)}
 .chunkdot.done{background:var(--green)}
 .book .booktext{min-height:5.5em}
+
+/* v0.7: lección inmersiva tipo Lotus, evaluación, desviaciones, contadores */
+main.immersive{max-width:640px;padding:10px 8px 28px}
+.lesson{display:flex;flex-direction:column;align-items:stretch}
+.lesson-top{display:flex;align-items:center;gap:10px;padding:2px 4px 8px}
+.lesson-title{flex:1;text-align:center;font-weight:800;font-size:1.08rem;color:var(--plum);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{border:2px solid var(--line);background:var(--paper);border-radius:14px;width:46px;height:46px;
+  font-size:1.15rem;cursor:pointer;box-shadow:0 3px 0 #ecd9ae;flex:none}
+.iconbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #ecd9ae}
+.lesson-progress{height:8px;background:#f3e5c8;border-radius:999px;overflow:hidden;margin:0 4px}
+.lesson-progress i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#7cc463);
+  border-radius:999px;transition:width .35s}
+.lesson-eval{align-self:center;margin:10px 0 2px;font-weight:800;color:var(--plum);
+  background:var(--paper);border:2px solid var(--line);border-radius:999px;padding:5px 16px;
+  font-variant-numeric:tabular-nums;box-shadow:0 3px 0 #f3e5c8}
+.boardwrap.lesson-board{max-width:min(100vw - 16px,600px);width:100%;margin:8px auto 4px}
+.lesson-phrase{text-align:center;font-size:1.06rem;line-height:1.55;margin:14px 10px 4px;min-height:1.6em}
+.lesson-tools{margin-top:8px}
+.deviation{background:var(--paper);border:2px solid var(--line);border-radius:20px;
+  box-shadow:0 3px 0 #f3e5c8;padding:14px 16px;margin:14px 4px 0;line-height:1.6}
+.deviation p{margin:.35em 0}
+.dev-numbers{font-variant-numeric:tabular-nums}
+.counters{display:flex;justify-content:space-around;gap:8px;margin:14px 4px 0;
+  background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:12px 8px;
+  box-shadow:0 3px 0 #f3e5c8;text-align:center}
+.counters span{display:grid;gap:2px;font-size:.72rem;font-weight:800;letter-spacing:.06em;color:var(--muted)}
+.counters b{font-size:1.45rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.counters .bad b{color:#d64541}.counters .warn b{color:#e0a800}.counters .ok b{color:var(--green)}
+.celebrate .counters{margin-top:14px}
+@media (prefers-reduced-motion: reduce){.lesson-progress i{transition:none}}
