@@ -12,17 +12,18 @@ export interface Progress {
   days: string[]; // fechas YYYY-MM-DD con entrenamiento (racha)
   lichessUser: string;
   lineState: Record<string, LineState>;
-  settings: { sound: boolean };
+  myOpenings: string[];
+  settings: { sound: boolean; engineAuto: boolean; engineNodes: number };
 }
 const KEY = 'chess-cross-progress-v1';
 const blank = (): Progress => ({
   version: 1, srs: {},
   stats: { correct: 0, wrong: 0, puzzlesSolved: 0, puzzlesTried: 0, puzzleRating: 1500, endgamesDone: [], linesDone: [] },
-  days: [], lichessUser: '', lineState: {}, settings: { sound: false },
+  days: [], lichessUser: '', lineState: {}, myOpenings: [], settings: { sound: false, engineAuto: true, engineNodes: 600000 },
 });
 export let progress: Progress = load();
 function load(): Progress {
-  try { const raw = localStorage.getItem(KEY); if (raw) { const p = { ...blank(), ...JSON.parse(raw) }; p.lineState ??= {}; return p; } } catch { /* corrupto: empezar de cero */ }
+  try { const raw = localStorage.getItem(KEY); if (raw) { const p = { ...blank(), ...JSON.parse(raw) }; p.lineState ??= {}; p.myOpenings ??= []; p.settings = { ...blank().settings, ...(p.settings ?? {}) }; return p; } } catch { /* corrupto: empezar de cero */ }
   return blank();
 }
 export function save() { localStorage.setItem(KEY, JSON.stringify(progress)); }
@@ -78,4 +79,10 @@ export function setLineStage(id: string, stage: LineStage, clean = false) {
   st.stage = stage; st.lastRun = Date.now();
   progress.lineState[id] = st; save();
   return st;
+}
+
+export function toggleMyOpening(id: string): boolean {
+  const i = progress.myOpenings.indexOf(id);
+  if (i >= 0) progress.myOpenings.splice(i, 1); else progress.myOpenings.push(id);
+  save(); return progress.myOpenings.includes(id);
 }

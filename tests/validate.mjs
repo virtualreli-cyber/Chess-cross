@@ -2,6 +2,7 @@
 // cursos, puzzles ni finales; mates en 1 comprobados; reglas especiales.
 import { Chess } from 'chess.js';
 import data from '../src/data.json' with { type: 'json' };
+import book from '../src/book.json' with { type: 'json' };
 
 let errors = 0;
 const fail = (msg) => { console.error('✗', msg); errors++; };
@@ -21,6 +22,15 @@ for (const course of data.courses) {
       if ((i % 2 === 0) === (course.color === 'w')) userMoves++;
     });
     if (!Object.keys(l.notes).length) fail(`línea ${l.id} sin explicaciones`);
+    const b = book[l.id];
+    if (!b || b.length !== l.moves.length) fail(`libro ${l.id}: ${b?.length ?? 0} textos para ${l.moves.length} jugadas`);
+    else if (b.some(t => !t || t.length < 60)) fail(`libro ${l.id}: explicación demasiado corta`);
+    for (const [ply, opts] of Object.entries(l.alternatives ?? {})) for (const o of opts) {
+      const g2 = new Chess(); l.moves.slice(0, +ply).forEach(m => g2.move(m));
+      try { g2.move(o.san); for (const m of o.continuation) g2.move(m); }
+      catch { fail(`alternativa ${l.id} ply ${ply} ${o.san}: continuación ilegal`); }
+      if (!o.quality || !o.why) fail(`alternativa ${l.id} ${o.san} sin valoración`);
+    }
   }
 }
 

@@ -74,3 +74,39 @@ nav.bottom button.active{color:var(--orange-d)}
 table.stats{width:100%;border-collapse:collapse;font-size:.92rem}
 table.stats th,table.stats td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
 table.stats td.num,table.stats th.num{text-align:right}
+
+/* v0.3: camino tipo Duolingo, libro, análisis, Mis aperturas */
+.row.between{justify-content:space-between;align-items:center}
+.grow{flex:1;min-width:0}
+.hero-progress{display:flex;justify-content:space-between;margin-top:14px;font-weight:700}
+.hero .progressbar{background:rgba(255,255,255,.3)}
+.hero .progressbar i{background:#ffd166}
+.star{border:none;background:#efe6d8;width:42px;height:42px;border-radius:50%;font-size:1.3rem;cursor:pointer;color:var(--muted);flex:none}
+.star.on{background:#ffd166;color:#8a5a00}
+.path{display:grid;gap:14px;position:relative;margin:10px 0 22px}
+.path::before{content:"";position:absolute;left:31px;top:8px;bottom:8px;width:6px;border-radius:3px;background:repeating-linear-gradient(180deg,#e8dcc8 0 10px,transparent 10px 18px)}
+.pathrow{display:flex;gap:14px;align-items:flex-start;position:relative}
+.pathrow.right{flex-direction:row-reverse}
+.pathrow.right .node{margin-left:auto}
+.node{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:1.7rem;flex:none;z-index:1;
+  background:#efe6d8;border:4px solid var(--paper);box-shadow:0 4px 0 rgba(74,37,69,.25)}
+.node.guiada{background:#b9d6a8}.node.practica{background:#ffd166}.node.dominada{background:linear-gradient(135deg,var(--plum),var(--orange))}
+.bookbtn{font-weight:800}
+.book{background:#fff8ea;border:1px solid #ecd9ae;border-left:6px solid #c99700;border-radius:16px;padding:14px 16px;margin:10px 0;line-height:1.6}
+.bookmove{font-weight:800;font-size:1.1rem;margin:.3em 0}
+.booktext{min-height:4.5em;cursor:pointer}
+.booklist{line-height:1.55;padding-left:1.4em}
+.booklist li{margin:.5em 0;color:var(--muted)} .booklist li.on{color:var(--ink)}
+.linklike{background:none;border:none;font:inherit;cursor:pointer;color:var(--plum);padding:0}
+.feedback.alt{border-left-color:var(--green)}
+.analysiswrap{display:flex;gap:8px;align-items:stretch;max-width:min(96vw,540px);margin:10px auto}
+.analysiswrap .boardwrap{flex:1;margin:0}
+.evalbar{position:relative;width:30px;border-radius:8px;background:#2b1d26;overflow:hidden;flex:none;min-height:200px}
+.evalwhite{position:absolute;left:0;right:0;bottom:0;background:#fffdf7;transition:height .4s}
+.evalbar span{position:absolute;left:50%;top:6px;transform:translateX(-50%) rotate(180deg);writing-mode:vertical-rl;font-size:.72rem;font-weight:800;color:#fff;mix-blend-mode:difference}
+.pvline{display:flex;gap:12px;padding:8px 4px;border-bottom:1px solid var(--line);line-height:1.45}
+.pvline.best{background:#eef6e6;border-radius:10px}
+.pvline .eval{min-width:52px;text-align:right;color:var(--plum)}
+details{margin:12px 0} summary{font-weight:700;cursor:pointer;padding:8px 0;color:var(--plum)}
+.summary p{line-height:1.55}
+.mycard .progressbar{margin:6px 0}
