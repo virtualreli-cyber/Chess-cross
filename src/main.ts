@@ -329,7 +329,7 @@ function finishLine() {
     <p class="small center">Posición final de la línea${T.last ? ' · última jugada marcada de su casilla de salida a la de llegada' : ''}. Quédate mirándola el tiempo que quieras.</p>`;
   if (next) {
     (window as any).__next = next;
-    render(`${header('Sesión', '')}<div class="card center"><h2>✅ ${esc(title)}</h2>
+    render(`${header('Sesión', '')}<div class="card center celebrate"><div class="stars">${mistakes===0?"★★★":mistakes<=2?"★★☆":"★☆☆"}</div><h2>✅ ${esc(title)}</h2>
       <p>${mistakes ? `Con ${mistakes} error(es): esas posiciones ya están en tu repaso espaciado.` : 'Sin errores. Así se sube a 2000.'}</p></div>
       ${board}
       <div class="row center"><button class="btn primary" data-action="next-in-queue">Siguiente ejercicio</button>
@@ -337,7 +337,7 @@ function finishLine() {
       <button class="btn ghost" data-action="tab" data-tab="hoy">Terminar por hoy (puedes seguir libre)</button></div>`);
     return;
   }
-  render(`${header(guided ? 'Línea aprendida guiada' : 'Línea completada', '')}<div class="card center"><h2>✅ ${esc(title)}</h2>
+  render(`${header(guided ? 'Línea aprendida guiada' : 'Línea completada', '')}<div class="card center celebrate"><div class="stars">${mistakes===0?"★★★":mistakes<=2?"★★☆":"★☆☆"}</div><h2>✅ ${esc(title)}</h2>
     <p>${guided ? 'Ya la has visto paso a paso con su porqué. Ahora toca practicarla de memoria.' : mistakes ? `Con ${mistakes} error(es) que volverán en tus repasos.` : 'Sin errores. Dominada por hoy; volverá espaciada para fijarla.'}</p></div>
     ${board}
     <div class="row center">${guided ? `<button class="btn primary" data-action="train" data-mode="practice" data-course="${courseId}" data-line="${lineId}">🎯 Practicarla ahora</button>` : ''}
@@ -690,7 +690,7 @@ function viewMas() {
   </div>
   <h3 class="sec">Acerca de</h3>
   <div class="card small">
-    <p><b>Chess Cross</b> v0.4 · PWA instalable y offline.</p>
+    <p><b>Chess Cross</b> v0.5 · PWA instalable y offline.</p>
     <p>Motor: ${ENGINE_INFO}. Stockfish es software libre GPL-3.0; el texto de la licencia va en <span class="mono">engine/GPL-3.0.txt</span> y el código fuente está en github.com/nmrugg/stockfish.js y github.com/official-stockfish/Stockfish.</p>
     <p>Reglas: chess.js (BSD-2-Clause). Piezas: conjunto cburnett de Colin M.L. Burnett (SVG de Lichess), usado bajo licencia BSD. Tablero, cursos y explicaciones: propios. Sin marca ni contenidos de Lotus Chess.</p>
   </div>`);

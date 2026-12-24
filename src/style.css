@@ -114,3 +114,69 @@ table.stats td.num,table.stats th.num{text-align:right}
 details{margin:12px 0} summary{font-weight:700;cursor:pointer;padding:8px 0;color:var(--plum)}
 .summary p{line-height:1.55}
 .mycard .progressbar{margin:6px 0}
+
+/* v0.5: pulido visual tipo Lotus/Duolingo, sobrio y adulto.
+   Fondo claro cálido, naranja dominante, acentos ciruela y verde,
+   tarjetas redondeadas con sombra suave y botones con relieve. */
+:root{
+  --ivory:#fff8ec; --paper:#ffffff; --ink:#33222e; --muted:#7d6a72;
+  --orange:#f07d1a; --orange-d:#c95f08; --plum:#5b2a52; --plum2:#7c3a6e;
+  --green:#58a447; --line:#f0e2cc; --sq-l:#f3dcbc; --sq-d:#c08a5e;
+}
+body{font-family:"Nunito","Segoe UI Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:linear-gradient(180deg,#fff8ec 0,#fdf1dc 100%);min-height:100vh}
+main{padding:18px 16px 104px}
+h1{font-size:1.5rem;letter-spacing:-.01em} h2{font-size:1.25rem}
+.top p{font-size:.95rem}
+.logo{border-radius:16px;box-shadow:0 4px 0 rgba(91,42,82,.35)}
+.streak{border:none;box-shadow:0 3px 0 #ecd9ae;padding:8px 14px}
+.hero{border-radius:24px;padding:22px;box-shadow:0 6px 0 rgba(91,42,82,.28),0 16px 32px rgba(91,42,82,.18)}
+.btn{border-radius:16px;padding:14px 20px;font-weight:800;border:2px solid var(--line);
+  box-shadow:0 4px 0 #ecd9ae;transition:transform .08s,box-shadow .08s,background .15s;min-height:52px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #ecd9ae}
+.btn.primary{background:var(--orange);border-color:var(--orange);box-shadow:0 4px 0 var(--orange-d);color:#fff}
+.btn.primary:active{box-shadow:0 1px 0 var(--orange-d)}
+.btn.ghost{box-shadow:none;border:none;min-height:0}
+.chip{border-radius:999px;padding:10px 18px;font-weight:800;border:2px solid var(--line);
+  box-shadow:0 3px 0 #ecd9ae;transition:transform .08s,box-shadow .08s}
+.chip:active{transform:translateY(2px);box-shadow:0 1px 0 #ecd9ae}
+.chip.on{background:var(--plum);border-color:var(--plum);box-shadow:0 3px 0 #3c1a36}
+.card{border-radius:20px;border:2px solid var(--line);box-shadow:0 3px 0 #f3e5c8;padding:18px}
+.card.opening{transition:transform .12s,box-shadow .12s}
+.card.opening:active{transform:scale(.985)}
+.card.stat b{font-size:1.9rem}
+.search{border:2px solid var(--line);border-radius:16px;padding:15px 16px;background:#fff}
+.search:focus{outline:3px solid rgba(240,125,26,.35);border-color:var(--orange)}
+.board{border-radius:16px;box-shadow:0 6px 0 rgba(91,42,82,.22),0 18px 36px rgba(91,42,82,.20)}
+.feedback{border-radius:20px;border:2px solid var(--line);border-left:8px solid var(--orange);
+  box-shadow:0 3px 0 #f3e5c8;line-height:1.65;font-size:1.02rem}
+.feedback.alt{border-left-color:var(--green)}
+.book{border-radius:20px;border:2px solid #ecd9ae;border-left:8px solid #e0a800;
+  box-shadow:0 3px 0 #f3e5c8;line-height:1.7;font-size:1.03rem}
+.booktext{font-size:1.05rem}
+.modebanner{border-radius:18px;padding:14px 16px;border-width:2px;border-style:solid}
+.modebanner.guided{background:#e7f4dd;border-color:#bfe0ae;color:#2f5d2a}
+.modebanner.practice{background:#ffefdb;border-color:#f5cf9e;color:#8a4a12}
+.progressbar{height:16px;background:#f3e5c8;border-radius:999px}
+.progressbar i{background:linear-gradient(90deg,var(--green),#7cc463);border-radius:999px}
+.hero .progressbar i{background:linear-gradient(90deg,#ffd166,#ffb347)}
+.node{box-shadow:0 5px 0 rgba(91,42,82,.30);transition:transform .12s}
+.node:active{transform:translateY(3px)}
+.badge{padding:4px 12px}
+nav.bottom{background:rgba(255,255,255,.97);border-top:2px solid var(--line);
+  box-shadow:0 -6px 24px rgba(91,42,82,.08)}
+nav.bottom button{border-radius:14px;padding:6px 12px;transition:background .15s,color .15s}
+nav.bottom button.active{color:var(--orange-d);background:#ffefdb}
+.goal,.intro{font-size:1.05rem;line-height:1.6}
+.turn{font-size:1.05rem}
+@keyframes pop-in{0%{transform:scale(.92);opacity:0}60%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+.celebrate{animation:pop-in .45s cubic-bezier(.22,.61,.36,1);border-color:#bfe0ae;
+  background:linear-gradient(180deg,#f2faea,#ffffff)}
+.celebrate h2{font-size:1.5rem;color:#2f5d2a}
+.stars{font-size:1.6rem;letter-spacing:.35em;margin:.2em 0}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+main>*{animation:rise .25s ease both}
+@media (prefers-reduced-motion: reduce){
+  .celebrate,main>*{animation:none}
+  .btn,.chip,.card.opening,.node{transition:none}
+}
