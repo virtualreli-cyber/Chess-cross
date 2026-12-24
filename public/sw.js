@@ -1,6 +1,6 @@
 /* Chess Cross service worker: cache-first para funcionar offline.
    El progreso NO vive aquí: vive en localStorage del dispositivo. */
-const CACHE = 'chess-cross-v3';
+const CACHE = 'chess-cross-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

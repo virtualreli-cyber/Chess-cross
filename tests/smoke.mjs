@@ -34,12 +34,14 @@ click(doc.querySelector('[data-square="e2"]'));
 click(doc.querySelector('[data-square="e4"]'));
 await sleep(700);
 check('Guiado avanza y rival responde', doc.body.textContent.includes('Paso 3 de'));
+check('Resaltado salida/llegada del rival (e7→e5)', doc.querySelector('.sq.last-from')?.dataset.sq === 'e7' && doc.querySelector('.sq.last-to')?.dataset.sq === 'e5');
 for (let i = 0; i < 40 && !doc.body.textContent.includes('Practicarla ahora'); i++) {
   const btn = doc.querySelector('[data-action="guided-next"]');
   if (btn) click(btn);
   await sleep(550);
 }
 check('Línea guiada completada y ofrece practicar', doc.body.textContent.includes('Línea aprendida guiada') && doc.body.textContent.includes('Practicarla ahora'));
+check('Fin de lección conserva el tablero con la posición final', !!doc.querySelector('#board .board:not(.mini)') && doc.body.textContent.includes('Posición final') && !!doc.querySelector('[data-action="analysis-fen"]') && !!doc.querySelector('.sq.last-to'));
 saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
 check('Estado línea = guiada', Object.values(saved.lineState ?? {}).some(s => s.stage === 'guiada'));
 
@@ -89,12 +91,15 @@ click(doc.querySelector('[data-tab="hoy"]'));
 check('Mis aperturas visible en Hoy', doc.body.textContent.includes('Mis aperturas') && doc.body.textContent.includes('Seguir donde iba'));
 click(doc.querySelector('[data-action="analysis"]'));
 check('Análisis con barra de evaluación y motor automático', !!doc.querySelector('.evalbar') && doc.body.textContent.includes('Motor automático') && doc.body.textContent.includes('MultiPV'));
+click(doc.querySelector('[data-square="e2"]')); click(doc.querySelector('[data-square="e4"]'));
+check('Análisis: resaltado salida/llegada e2→e4', doc.querySelector('.sq.last-from')?.dataset.sq === 'e2' && doc.querySelector('.sq.last-to')?.dataset.sq === 'e4');
 click(doc.querySelector('[data-tab="puzzles"]'));
 check('20 puzzles listados', doc.querySelectorAll('.card.opening').length === 20);
 click(doc.querySelector('[data-action="puzzle"]'));
 click(doc.querySelector('[data-square="d1"]'));
 click(doc.querySelector('[data-square="d8"]'));
 check('Puzzle de mate resuelto', doc.body.textContent.includes('Resuelto'));
+check('Puzzle: tablero se queda y resaltado d1→d8', !!doc.querySelector('#board .board') && doc.querySelector('.sq.last-from')?.dataset.sq === 'd1' && doc.querySelector('.sq.last-to')?.dataset.sq === 'd8');
 click(doc.querySelector('[data-tab="finales"]'));
 check('6 finales listados', doc.querySelectorAll('.card.opening').length === 6);
 click(doc.querySelector('[data-tab="mas"]'));

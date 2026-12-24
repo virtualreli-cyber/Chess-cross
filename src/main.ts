@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import data from './data.json';
 import book from './book.json';
-import { boardHTML, fenAfter } from './board';
+import { boardHTML, fenAfter, squareXY } from './board';
 import { engine, ENGINE_INFO } from './engine';
 import { progress, save, streak, dueReviews, srsAnswer, exportProgress, importProgress, markToday, lineState, setLineStage, toggleMyOpening } from './store';
 import { fetchLichessGames, analyzeGames, saveAnalysis, loadAnalysis, clearAnalysis, openingPositions, LichessAnalysis } from './lichess';
@@ -29,6 +29,46 @@ function render(html: string, mode: 'keep' | 'restore' | 'top' = 'keep') {
   if (mode === 'keep') scrollByKey[viewKey()] = window.scrollY;
   app.innerHTML = `<main>${html}</main>${nav()}`;
   window.scrollTo(0, mode === 'top' ? 0 : (scrollByKey[viewKey()] ?? 0));
+  playPendingAnim();
+}
+/* Animación suave de piezas: la pieza se desliza de la casilla de salida a la
+   de llegada (también la torre al enrocar). Se encola al hacer la jugada y
+   se reproduce sobre el tablero recién pintado. */
+let pendingAnim: { from: string; to: string; src?: string; rook?: { from: string; to: string } } | null = null;
+function queueAnim(mv: any) {
+  if (!mv?.from || !mv?.to) return;
+  const rank = mv.color === 'w' ? '1' : '8';
+  pendingAnim = { from: mv.from, to: mv.to,
+    src: mv.promotion ? `./piece/${mv.color}P.svg` : undefined,
+    rook: mv.flags?.includes('k') ? { from: 'h' + rank, to: 'f' + rank }
+        : mv.flags?.includes('q') ? { from: 'a' + rank, to: 'd' + rank } : undefined };
+}
+function playPendingAnim() {
+  const anim = pendingAnim; pendingAnim = null;
+  if (!anim) return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const board = document.querySelector('#board .board') as HTMLElement | null;
+  if (!board) return;
+  const orientation = (board.dataset.orientation as 'w' | 'b') || 'w';
+  const slide = (from: string, to: string, src?: string) => {
+    const destSq = board.querySelector(`[data-sq="${to}"]`);
+    const destImg = destSq?.querySelector('img.piece-img') as HTMLElement | null;
+    if (!destImg) return;
+    const a = squareXY(from, orientation), b = squareXY(to, orientation);
+    const el = document.createElement('div');
+    el.className = 'anim-piece';
+    el.style.left = a.x * 12.5 + '%'; el.style.top = a.y * 12.5 + '%';
+    el.innerHTML = `<img src="${src ?? (destImg as HTMLImageElement).getAttribute('src')}" alt="">`;
+    destImg.style.visibility = 'hidden';
+    board.appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.style.transition = 'transform 320ms cubic-bezier(.22,.61,.36,1)';
+      el.style.transform = `translate(${(b.x - a.x) * 100}%, ${(b.y - a.y) * 100}%)`;
+    }));
+    setTimeout(() => { el.remove(); destImg.style.visibility = ''; }, 380);
+  };
+  slide(anim.from, anim.to, anim.src);
+  if (anim.rook) slide(anim.rook.from, anim.rook.to);
 }
 function courseLines(course: any) { return course.sections.flatMap((x: any) => x.lines); }
 function linePct(l: any) { const st = lineState(l.id).stage; return st === 'dominada' ? 100 : st === 'practica' ? 70 : st === 'guiada' ? 40 : 0; }
@@ -165,9 +205,9 @@ function advanceOpponent() {
     const san = T.line.moves[T.ply];
     setTimeout(() => {
       if (!T) return;
-      const mv = T.game.move(san); T.last = { from: mv.from, to: mv.to }; T.ply++;
-      renderTrain(); advanceOpponent();
-    }, 450);
+      const mv = T.game.move(san); T.last = { from: mv.from, to: mv.to }; queueAnim(mv); T.ply++;
+      advanceOpponent();
+    }, 520);
   }
   if (T.mode === 'guided' && T.ply < T.line.moves.length && isUserPly(T.ply, T.course.color)) {
     const exp = new Chess(T.game.fen()).move(T.line.moves[T.ply]);
@@ -247,8 +287,8 @@ function trainMove(from: string, to: string) {
   }
   if (T.mode === 'guided') {
     if (mv.san === expectedSan) {
-      T.game.move(expectedSan); T.last = { from: mv.from, to: mv.to }; T.ply++; T.selected = null; T.arrow = null; T.guidedMsg = '';
-      renderTrain(); advanceOpponent();
+      T.game.move(expectedSan); T.last = { from: mv.from, to: mv.to }; queueAnim(mv); T.ply++; T.selected = null; T.arrow = null; T.guidedMsg = '';
+      advanceOpponent();
     } else {
       T.guidedMsg = `${mv.san} no forma parte de esta línea${(T.line.alternatives?.[String(T.ply)] ?? []).length ? ' (las alternativas válidas aquí son: ' + T.line.alternatives[String(T.ply)].map((o: any) => o.san).join(', ') + ')' : ''}. La jugada guiada es ${expectedSan} (flecha). Inténtalo otra vez, sin prisa.`;
       T.selected = null; renderTrain();
@@ -259,8 +299,8 @@ function trainMove(from: string, to: string) {
   const label = `${T.course.name} · ${T.line.title}`;
   if (mv.san === expectedSan) {
     srsAnswer(key, T.game.fen(), expectedSan, label, true);
-    T.game.move(expectedSan); T.last = { from: mv.from, to: mv.to }; T.ply++; T.selected = null; T.arrow = null;
-    renderTrain(); advanceOpponent();
+    T.game.move(expectedSan); T.last = { from: mv.from, to: mv.to }; queueAnim(mv); T.ply++; T.selected = null; T.arrow = null;
+    advanceOpponent();
   } else {
     srsAnswer(key, T.game.fen(), expectedSan, label, false, mv.san);
     T.mistakes++;
@@ -282,23 +322,31 @@ function finishLine() {
   markToday(); save();
   const next = T.queue.shift();
   const mistakes = T.mistakes, title = T.line.title;
-  if (next) {
-    render(`${header('Sesión', '')}<div class="card center"><h2>✅ ${esc(title)}</h2>
-      <p>${mistakes ? `Con ${mistakes} error(es): esas posiciones ya están en tu repaso espaciado.` : 'Sin errores. Así se sube a 2000.'}</p>
-      <button class="btn primary" data-action="next-in-queue">Siguiente ejercicio</button>
-      <button class="btn ghost" data-action="tab" data-tab="hoy">Terminar por hoy (puedes seguir libre)</button></div>`);
-    (window as any).__next = next; T = null; return;
-  }
   const courseId = T.course.id, lineId = T.line.id;
+  // El tablero se queda con la posición final para estudiarla; T se conserva
+  // para poder analizar esa posición con el motor.
+  const board = `<div class="boardwrap" id="board">${boardHTML(T.game.fen(), { orientation: T.course.color, lastMove: T.last })}</div>
+    <p class="small center">Posición final de la línea${T.last ? ' · última jugada marcada de su casilla de salida a la de llegada' : ''}. Quédate mirándola el tiempo que quieras.</p>`;
+  if (next) {
+    (window as any).__next = next;
+    render(`${header('Sesión', '')}<div class="card center"><h2>✅ ${esc(title)}</h2>
+      <p>${mistakes ? `Con ${mistakes} error(es): esas posiciones ya están en tu repaso espaciado.` : 'Sin errores. Así se sube a 2000.'}</p></div>
+      ${board}
+      <div class="row center"><button class="btn primary" data-action="next-in-queue">Siguiente ejercicio</button>
+      <button class="btn" data-action="analysis-fen">🔎 Analizar posición</button>
+      <button class="btn ghost" data-action="tab" data-tab="hoy">Terminar por hoy (puedes seguir libre)</button></div>`);
+    return;
+  }
   render(`${header(guided ? 'Línea aprendida guiada' : 'Línea completada', '')}<div class="card center"><h2>✅ ${esc(title)}</h2>
-    <p>${guided ? 'Ya la has visto paso a paso con su porqué. Ahora toca practicarla de memoria.' : mistakes ? `Con ${mistakes} error(es) que volverán en tus repasos.` : 'Sin errores. Dominada por hoy; volverá espaciada para fijarla.'}</p>
+    <p>${guided ? 'Ya la has visto paso a paso con su porqué. Ahora toca practicarla de memoria.' : mistakes ? `Con ${mistakes} error(es) que volverán en tus repasos.` : 'Sin errores. Dominada por hoy; volverá espaciada para fijarla.'}</p></div>
+    ${board}
     <div class="row center">${guided ? `<button class="btn primary" data-action="train" data-mode="practice" data-course="${courseId}" data-line="${lineId}">🎯 Practicarla ahora</button>` : ''}
     <button class="btn ${guided ? '' : 'primary'}" data-action="course" data-id="${courseId}">Otra línea</button>
-    <button class="btn" data-action="tab" data-tab="hoy">Hoy</button></div></div>`);
-  T = null;
+    <button class="btn" data-action="analysis-fen">🔎 Analizar posición</button>
+    <button class="btn" data-action="tab" data-tab="hoy">Hoy</button></div>`);
 }
 function startReview(rec: any, queue: any[] = []) {
-  R = { rec, game: new Chess(rec.fen), selected: null, feedback: '', arrow: null, queue };
+  R = { rec, game: new Chess(rec.fen), selected: null, feedback: '', arrow: null, queue, last: null };
   view = { name: 'review' }; renderReview();
 }
 function renderReview() {
@@ -307,7 +355,7 @@ function renderReview() {
   const targets = R.selected ? R.game.moves({ square: R.selected as never, verbose: true }).map((m: any) => m.to) : [];
   render(`${header('Repaso espaciado', R.rec.label)}
   <p class="goal">Posición que fallaste ${R.rec.lapses} vez/veces${R.rec.lastError ? ` (jugaste ${esc(R.rec.lastError)})` : ''}. ¿Cuál es la jugada?</p>
-  <div class="boardwrap" id="board">${boardHTML(R.game.fen(), { orientation: color, selected: R.selected, targets, arrow: R.arrow, interactive: !R.feedback })}</div>
+  <div class="boardwrap" id="board">${boardHTML(R.game.fen(), { orientation: color, selected: R.selected, targets, arrow: R.arrow, lastMove: R.last, interactive: !R.feedback })}</div>
   ${R.feedback ? `<div class="feedback">${R.feedback}<div class="row"><button class="btn primary" data-action="review-next">Siguiente</button></div></div>` : ''}`);
 }
 function reviewMove(from: string, to: string) {
@@ -316,7 +364,7 @@ function reviewMove(from: string, to: string) {
   let mv: any; try { mv = probe.move({ from, to, promotion: 'q' }); } catch { return; }
   const ok = mv.san === R.rec.expected;
   srsAnswer(R.rec.key, R.rec.fen, R.rec.expected, R.rec.label, ok, mv.san);
-  if (ok) { R.game.move(mv.san); R.feedback = `<p>✅ <b>${esc(mv.san)}</b>. Correcta: el intervalo de repaso crece.</p>`; }
+  if (ok) { R.game.move(mv.san); R.last = { from: mv.from, to: mv.to }; queueAnim(mv); R.feedback = `<p>✅ <b>${esc(mv.san)}</b>. Correcta: el intervalo de repaso crece.</p>`; }
   else {
     const exp = new Chess(R.rec.fen).move(R.rec.expected);
     R.arrow = { from: exp.from, to: exp.to };
@@ -341,7 +389,7 @@ function viewPuzzles() {
 }
 function startPuzzle(id: string) {
   const p = D.puzzles.find((x: any) => x.id === id);
-  P = { p, game: new Chess(p.fen), step: 0, selected: null, feedback: '', arrow: null, tried: false };
+  P = { p, game: new Chess(p.fen), step: 0, selected: null, feedback: '', arrow: null, tried: false, last: null };
   view = { name: 'puzzle' }; renderPuzzle();
 }
 function renderPuzzle() {
@@ -350,7 +398,7 @@ function renderPuzzle() {
   const targets = P.selected ? P.game.moves({ square: P.selected as never, verbose: true }).map((m: any) => m.to) : [];
   render(`${header('Puzzle', `${P.p.title} · ${P.p.rating} · ${P.p.theme}`)}
   <button class="btn ghost" data-action="tab" data-tab="puzzles">← Puzzles</button>
-  <div class="boardwrap" id="board">${boardHTML(P.game.fen(), { orientation: P.p.fen.includes(' w ') ? 'w' : 'b', selected: P.selected, targets, arrow: P.arrow, interactive: !P.feedback && P.step < P.p.solution.length })}</div>
+  <div class="boardwrap" id="board">${boardHTML(P.game.fen(), { orientation: P.p.fen.includes(' w ') ? 'w' : 'b', selected: P.selected, targets, arrow: P.arrow, lastMove: P.last, interactive: !P.feedback && P.step < P.p.solution.length })}</div>
   <p class="turn">${P.feedback ? '' : `Juegan ${color === 'w' ? 'blancas' : 'negras'}: encuentra la mejor jugada`}</p>
   ${P.feedback ? `<div class="feedback">${P.feedback}<div class="row"><button class="btn primary" data-action="tab" data-tab="puzzles">Más puzzles</button></div></div>`
     : `<div class="row"><button class="btn" data-action="puzzle-hint">💡 Pista</button><button class="btn" data-action="puzzle-solution">Ver solución</button></div>`}`);
@@ -363,7 +411,7 @@ function puzzleMove(from: string, to: string) {
   const accepted = [expected, ...(P.step === 0 ? (P.p.accept ?? []) : [])];
   if (!P.tried) { P.tried = true; progress.stats.puzzlesTried++; }
   if (accepted.includes(mv.san) || probe.isCheckmate()) {
-    P.game.move(mv.san); P.selected = null; P.step++;
+    P.game.move(mv.san); P.last = { from: mv.from, to: mv.to }; queueAnim(mv); P.selected = null; P.step++;
     if (P.step >= P.p.solution.length || P.game.isCheckmate()) {
       progress.stats.puzzlesSolved++;
       progress.stats.puzzleRating += Math.max(4, Math.round((P.p.rating - progress.stats.puzzleRating) / 25) + 8);
@@ -371,7 +419,7 @@ function puzzleMove(from: string, to: string) {
       P.feedback = `<p>✅ Resuelto. <b>Idea:</b> ${esc(P.p.idea)}</p>`;
     } else {
       const reply = P.p.solution[P.step];
-      setTimeout(() => { if (!P) return; P.game.move(reply); P.step++; renderPuzzle(); }, 450);
+      setTimeout(() => { if (!P) return; const rm = P.game.move(reply); P.last = { from: rm.from, to: rm.to }; queueAnim(rm); P.step++; renderPuzzle(); }, 600);
     }
   } else {
     progress.stats.puzzleRating = Math.max(400, progress.stats.puzzleRating - 8); save();
@@ -442,12 +490,12 @@ function renderEndgame() {
 }
 async function maybeEngineMove() {
   if (!E || E.game.turn() === E.e.color || E.game.isGameOver()) return;
-  E.thinking = true; renderEndgame();
+  E.thinking = true;
   try {
     const a = await engine.analyze(E.game.fen(), 40000, 12);
     if (!E) return;
     const mv = E.game.move({ from: a.bestmove.slice(0, 2), to: a.bestmove.slice(2, 4), promotion: a.bestmove[4] || 'q' });
-    E.last = { from: mv.from, to: mv.to };
+    E.last = { from: mv.from, to: mv.to }; queueAnim(mv);
   } catch { /* motor no disponible */ }
   E.thinking = false; markToday(); renderEndgame();
 }
@@ -456,7 +504,7 @@ async function maybeEngineMove() {
 let A: any = null;
 function startAnalysis(fen?: string) {
   engine.cancel();
-  A = { game: new Chess(fen), selected: null, arrow: null, orientation: 'w',
+  A = { game: new Chess(fen), selected: null, arrow: null, orientation: 'w', last: null,
         lines: [], depth: 0, nodes: 0, running: false, token: 0, error: '' };
   view = { name: 'analysis' }; renderAnalysis();
   if (progress.settings.engineAuto) runEngine();
@@ -508,7 +556,7 @@ function renderAnalysis() {
   render(`${header('Análisis', ENGINE_INFO)}
   <button class="btn ghost" data-action="tab" data-tab="hoy">← Hoy</button>
   <div class="analysiswrap">${evalBarHTML()}
-    <div class="boardwrap" id="board">${boardHTML(A.game.fen(), { orientation: A.orientation, selected: A.selected, targets, arrow: A.arrow, interactive: true })}</div>
+    <div class="boardwrap" id="board">${boardHTML(A.game.fen(), { orientation: A.orientation, selected: A.selected, targets, arrow: A.arrow, lastMove: A.last, interactive: true })}</div>
   </div>
   <div class="card" id="engine-lines">${analysisLinesHTML()}</div>
   <div class="row">
@@ -642,7 +690,7 @@ function viewMas() {
   </div>
   <h3 class="sec">Acerca de</h3>
   <div class="card small">
-    <p><b>Chess Cross</b> v0.3 · PWA instalable y offline.</p>
+    <p><b>Chess Cross</b> v0.4 · PWA instalable y offline.</p>
     <p>Motor: ${ENGINE_INFO}. Stockfish es software libre GPL-3.0; el texto de la licencia va en <span class="mono">engine/GPL-3.0.txt</span> y el código fuente está en github.com/nmrugg/stockfish.js y github.com/official-stockfish/Stockfish.</p>
     <p>Reglas: chess.js (BSD-2-Clause). Piezas: conjunto cburnett de Colin M.L. Burnett (SVG de Lichess), usado bajo licencia BSD. Tablero, cursos y explicaciones: propios. Sin marca ni contenidos de Lotus Chess.</p>
   </div>`);
@@ -696,9 +744,9 @@ app.addEventListener('click', async (e) => {
     const alt = T.pendingAlt; T.pendingAlt = null;
     T.line = { ...T.line, moves: [...T.line.moves.slice(0, T.ply), alt.san, ...alt.continuation],
                alternatives: {}, title: T.line.title + ' · vía ' + alt.san };
-    const mv = T.game.move(alt.san); T.last = { from: mv.from, to: mv.to }; T.ply++; T.selected = null; T.arrow = null; T.guidedMsg = '';
+    const mv = T.game.move(alt.san); T.last = { from: mv.from, to: mv.to }; queueAnim(mv); T.ply++; T.selected = null; T.arrow = null; T.guidedMsg = '';
     if (T.mode === 'practice') srsAnswer(`${T.course.id}:${T.line.id}:${T.ply - 1}`, T.game.fen(), alt.san, `${T.course.name} · ${T.line.title}`, true);
-    renderTrain(); advanceOpponent(); }
+    advanceOpponent(); }
   else if (a === 'alt-decline' && T) { T.pendingAlt = null; renderTrain(); advanceOpponent(); }
   else if (a === 'session') startSession(+el.dataset.min!);
   else if (a === 'catcolor') { catalogColor = el.dataset.v!; viewAperturas(); }
@@ -711,7 +759,7 @@ app.addEventListener('click', async (e) => {
   }
   else if (a === 'course') viewCourse(el.dataset.id!);
   else if (a === 'train') startLine(el.dataset.course!, el.dataset.line!, [], undefined, el.dataset.mode as any);
-  else if (a === 'guided-next' && T) { const exp = new Chess(T.game.fen()).move(T.line.moves[T.ply]); T.game.move(T.line.moves[T.ply]); T.last = { from: exp.from, to: exp.to }; T.ply++; T.selected = null; T.arrow = null; T.guidedMsg = ''; renderTrain(); advanceOpponent(); }
+  else if (a === 'guided-next' && T) { const exp = T.game.move(T.line.moves[T.ply]); T.last = { from: exp.from, to: exp.to }; queueAnim(exp); T.ply++; T.selected = null; T.arrow = null; T.guidedMsg = ''; advanceOpponent(); }
   else if (a === 'retry' && T) { T.feedback = ''; T.arrow = null; renderTrain(); }
   else if (a === 'hint' && T) {
     const exp = new Chess(T.game.fen()).move(T.line.moves[T.ply]);
@@ -742,7 +790,7 @@ app.addEventListener('click', async (e) => {
   }
   else if (a === 'analysis') startAnalysis();
   else if (a === 'analysis-fen' && T) startAnalysis(T.game.fen());
-  else if (a === 'undo' && A) { A.game.undo(); afterAnalysisMove(); }
+  else if (a === 'undo' && A) { const um = A.game.undo(); if (um) { A.last = { from: um.to, to: um.from }; queueAnim({ ...um, from: um.to, to: um.from }); } afterAnalysisMove(); }
   else if (a === 'flip' && A) { A.orientation = A.orientation === 'w' ? 'b' : 'w'; renderAnalysis(); }
   else if (a === 'engine-toggle' && A) { progress.settings.engineAuto = !progress.settings.engineAuto; save(); if (progress.settings.engineAuto) runEngine(); else { engine.cancel(); A.running = false; } renderAnalysis(); }
   else if (a === 'engine-nodes' && A) { progress.settings.engineNodes = +el.dataset.n!; save(); renderAnalysis(); if (progress.settings.engineAuto) runEngine(); }
@@ -815,10 +863,10 @@ function handleSquare(sq: string) {
       else if (view.name === 'puzzle') puzzleMove(from, sq);
       else if (view.name === 'endgame') {
         if (E.thinking || game.turn() !== E.e.color) return;
-        const mv = game.move({ from, to: sq, promotion: 'q' }); E.last = { from: mv.from, to: mv.to };
+        const mv = game.move({ from, to: sq, promotion: 'q' }); E.last = { from: mv.from, to: mv.to }; queueAnim(mv);
         renderEndgame(); maybeEngineMove();
       } else if (view.name === 'analysis') {
-        game.move({ from, to: sq, promotion: 'q' }); afterAnalysisMove();
+        const am = game.move({ from, to: sq, promotion: 'q' }); A.last = { from: am.from, to: am.to }; queueAnim(am); afterAnalysisMove();
       }
       return;
     }

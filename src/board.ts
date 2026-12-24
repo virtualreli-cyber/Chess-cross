@@ -29,12 +29,13 @@ export function boardHTML(fen: string, opts: BoardOpts = {}): string {
     const dark = (f + r) % 2 === 0;
     const cls = ['sq', dark ? 'dark' : 'light',
       opts.selected === sq ? 'sel' : '',
-      opts.lastMove && (opts.lastMove.from === sq || opts.lastMove.to === sq) ? 'last' : '',
+      opts.lastMove?.from === sq ? 'last last-from' : '',
+      opts.lastMove?.to === sq ? 'last last-to' : '',
       opts.targets?.includes(sq) ? (piece ? 'target-cap' : 'target') : ''].join(' ');
     const coord = !opts.mini && x === 0 ? `<span class="coord rank">${r + 1}</span>` : '';
     const coordF = !opts.mini && y === 7 ? `<span class="coord file">${files[f]}</span>` : '';
     const p = piece ? `<img class="piece-img" src="./piece/${piece.color}${PIECE_FILE[piece.type]}.svg" alt="" draggable="false">` : '';
-    cells += `<div class="${cls}" ${opts.interactive ? `data-square="${sq}" role="button" aria-label="${sq}"` : ''}>${coord}${coordF}${p}</div>`;
+    cells += `<div class="${cls}" data-sq="${sq}" ${opts.interactive ? `data-square="${sq}" role="button" aria-label="${sq}"` : ''}>${coord}${coordF}${p}</div>`;
   }
   let arrow = '';
   if (opts.arrow) {
@@ -42,7 +43,7 @@ export function boardHTML(fen: string, opts: BoardOpts = {}): string {
     const x1 = (a.x + .5) * 12.5, y1 = (a.y + .5) * 12.5, x2 = (b.x + .5) * 12.5, y2 = (b.y + .5) * 12.5;
     arrow = `<svg class="arrows" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><marker id="ah" markerWidth="4" markerHeight="4" refX="2.6" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="#3e7d3a"/></marker></defs><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3e7d3a" stroke-width="2.4" stroke-linecap="round" opacity="0.85" marker-end="url(#ah)"/></svg>`;
   }
-  return `<div class="board ${opts.mini ? 'mini' : ''}">${cells}${arrow}</div>`;
+  return `<div class="board ${opts.mini ? 'mini' : ''}" data-orientation="${orientation}">${cells}${arrow}</div>`;
 }
 export function fenAfter(moves: string[]): string {
   const g = new Chess();
