@@ -3,6 +3,8 @@ import { JSDOM } from 'jsdom';
 import { readFileSync, readdirSync } from 'node:fs';
 import { Chess } from 'chess.js';
 const DATA = JSON.parse(readFileSync(new URL('../src/data.json', import.meta.url), 'utf8'));
+const EXTRA = JSON.parse(readFileSync(new URL('../src/openings-extra.json', import.meta.url), 'utf8'));
+DATA.courses.push(...EXTRA.courses);
 const itMain = DATA.courses[0].sections.flatMap(x=>x.lines).find(l=>l.id==='it-main');
 const userMoves = (()=>{ const g=new Chess(); const out=[]; itMain.moves.forEach((san,i)=>{ const mv=g.move(san); if(i%2===0) out.push([mv.from,mv.to]); }); return out; })();
 
@@ -26,7 +28,7 @@ check('Aperturas Blancas/Negras con tarjetas grandes y + Añadir apertura',
   doc.querySelectorAll('[data-action="add-opening"]').length === 2 &&
   doc.body.textContent.includes('Añadir apertura'));
 click(doc.querySelector('[data-action="add-opening"]'));
-check('Catálogo de blancas con mini-tableros tras + Añadir', doc.querySelectorAll('.card.opening').length === 10 && doc.querySelectorAll('.board.mini').length >= 10);
+check('Catálogo de blancas con mini-tableros tras + Añadir', doc.querySelectorAll('.card.opening').length >= 20 && doc.querySelectorAll('.board.mini').length >= 10);
 check('Piezas SVG cburnett en mini-tableros', !!doc.querySelector('img.piece-img[src*="piece/"]'));
 click([...doc.querySelectorAll('.card.opening')].find(e => e.textContent.includes('Italiana')));
 check('Curso Italiana con método Aprender/Practicar', doc.body.textContent.includes('Aprender') && doc.body.textContent.includes('Practicar'));
@@ -176,12 +178,13 @@ check('Análisis con barra de evaluación y motor automático', !!doc.querySelec
 click(doc.querySelector('[data-square="e2"]')); click(doc.querySelector('[data-square="e4"]'));
 check('Análisis: resaltado salida/llegada e2→e4', doc.querySelector('.sq.last-from')?.dataset.sq === 'e2' && doc.querySelector('.sq.last-to')?.dataset.sq === 'e4');
 click(doc.querySelector('[data-tab="puzzles"]'));
-check('20 puzzles listados', doc.querySelectorAll('.card.opening').length === 20);
-click(doc.querySelector('[data-action="puzzle"]'));
-click(doc.querySelector('[data-square="d1"]'));
-click(doc.querySelector('[data-square="d8"]'));
-check('Puzzle de mate resuelto', doc.body.textContent.includes('Resuelto'));
-check('Puzzle: tablero se queda, resaltado d1→d8 y analizar posición final', !!doc.querySelector('#board .board') && doc.querySelector('.sq.last-from')?.dataset.sq === 'd1' && doc.querySelector('.sq.last-to')?.dataset.sq === 'd8' && !!doc.querySelector('[data-action="analysis-current"]'));
+await sleep(300);
+check('Puzzles: aleatorio y banco Lichess', !!doc.querySelector('[data-action="puzzle-random"]'));
+click(doc.querySelector('[data-action="puzzle-random"]'));
+await sleep(300);
+check('Puzzle aleatorio abierto con tablero', !!doc.querySelector('#board .board'));
+click(doc.querySelector('[data-action="puzzle-solution"]'));
+check('Puzzle: solución y tablero se queda', doc.body.textContent.includes('Solución') && !!doc.querySelector('#board .board'));
 click(doc.querySelector('[data-tab="finales"]'));
 check('6 finales listados', doc.querySelectorAll('.card.opening').length === 6);
 click(doc.querySelector('[data-tab="mas"]'));

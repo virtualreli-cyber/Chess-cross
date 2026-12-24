@@ -2,6 +2,8 @@ import { Chess } from 'chess.js';
 import data from './data.json';
 import book from './book.json';
 import summaries from './summaries.json';
+import extra from './openings-extra.json';
+import repertoire from './repertoire.json';
 import { boardHTML, fenAfter, squareXY } from './board';
 import { engine, ENGINE_INFO } from './engine';
 import { progress, save, streak, dueReviews, srsAnswer, exportProgress, importProgress, markToday, lineState, setLineStage, toggleMyOpening, saveResume, clearResume } from './store';
@@ -10,6 +12,16 @@ import { explainMove } from './explain';
 import './style.css';
 
 const D = data as any;
+// Catálogo amplio generado (scripts/build-openings.mjs): cursos y fichas extra.
+for (const c of (extra as any).courses) if (!D.courses.some((x:any)=>x.id===c.id)) D.courses.push(c);
+for (const c of (extra as any).catalog) {
+  const i = D.catalog.findIndex((x:any)=>x.id===c.id);
+  if (i>=0) D.catalog[i] = { ...D.catalog[i], course: c.course, moves: c.moves, idea: c.idea };
+  else D.catalog.push(c);
+}
+const TOTAL_LINES = D.courses.reduce((n:number,c:any)=>n+c.sections.flatMap((x:any)=>x.lines).length,0);
+const TOTAL_POSITIONS = D.courses.reduce((n:number,c:any)=>n+c.sections.flatMap((x:any)=>x.lines)
+  .reduce((m:number,l:any)=>m+l.moves.filter((_:any,ply:number)=>(ply%2===0)===(c.color==='w')).length,0),0);
 const app = document.getElementById('app')!;
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 let tab = 'hoy';
@@ -143,7 +155,7 @@ function masteryRing(course: any, l: any) {
   return `<button class="mastery" data-action="mastery" data-key="${key}" data-course="${course.id}" aria-label="Dominio ${m} de 10" style="background:conic-gradient(var(--green) ${m * 36}deg,#f3e5c8 0)"><i>${m}/10</i></button>${note}`;
 }
 function lineSummaryHTML(course: any, line: any, fen: string) {
-  const sum = (summaries as any)[line.id];
+  const sum = (summaries as any)[line.id] ?? line.summary;
   if (!sum) return '';
   const cached = evalCache.get(course.color + '|' + fen);
   return `<section class="card linesummary"><h3>Resumen de la línea</h3>
@@ -158,7 +170,17 @@ function coursePct(course: any) { const ls = courseLines(course); return Math.ro
 function overallPct() { const ls = D.courses.flatMap(courseLines); return Math.round(ls.reduce((a: number, l: any) => a + linePct(l), 0) / ls.length); }
 function progressBar(pct: number) { return `<div class="progressbar" role="progressbar" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`; }
 function starBtn(id: string) { const on = progress.myOpenings.includes(id); return `<button class="star ${on ? 'on' : ''}" data-action="my-toggle" data-id="${id}" title="${on ? 'Quitar de Mis aperturas' : 'Guardar en Mis aperturas'}">${on ? '★' : '☆'}</button>`; }
-function bookText(lineId: string, ply: number): string { return ((book as any)[lineId] ?? [])[ply] ?? ''; }
+function bookText(lineId: string, ply: number): string {
+  const t = ((book as any)[lineId] ?? [])[ply];
+  if (t) return t;
+  // Líneas del catálogo amplio: explicación determinista generada de la jugada.
+  for (const c of D.courses) for (const sec of c.sections) for (const l of sec.lines)
+    if (l.id === lineId && l.moves[ply]) {
+      const g = new Chess(); for (let i=0;i<ply;i++) g.move(l.moves[i]);
+      return explainMove(g.fen(), l.moves[ply], {});
+    }
+  return '';
+}
 
 /* Guardado automático del ejercicio a medias: se reanuda en el punto exacto. */
 function persistResume() {
@@ -243,7 +265,7 @@ function viewHoy() {
   </section>
   <h3 class="sec">Entrenamiento libre, ilimitado</h3>
   <div class="list">
-    <button class="card link" data-action="tab" data-tab="aperturas">♟ Aperturas <span>Italiana y Caro-Kann jugables</span></button>
+    <button class="card link" data-action="tab" data-tab="aperturas">♟ Aperturas <span>${D.courses.length} cursos · ${TOTAL_LINES} líneas · ${TOTAL_POSITIONS} posiciones</span></button>
     <button class="card link" data-action="tab" data-tab="puzzles">🧩 Puzzles <span>por nivel y tema</span></button>
     <button class="card link" data-action="tab" data-tab="finales">♜ Finales <span>contra el motor</span></button>
     <button class="card link" data-action="analysis">🔎 Tablero de análisis <span>Stockfish en tu dispositivo</span></button>
@@ -278,6 +300,7 @@ function viewAperturas() {
   render(`${header('Aperturas', '⭐ Mis aperturas y catálogo completo')}
   ${section('w', '⚪ Con blancas')}
   ${section('b', '⚫ Con negras')}
+  ${rankPathHTML()}
   ${showCatalog ? `<h3 class="sec" id="catalogo">Catálogo</h3>
   <input class="search" id="q" type="search" placeholder="Buscar apertura o ECO…" value="${esc(catalogQuery)}">
   <div class="row chips">
@@ -299,11 +322,42 @@ function openingCard(c: any) {
     ${course ? `<span class="badge ok">Entrenable · ${courseLines(course).length} variantes</span> ${progressBar(pct)}<span class="small">${pct}% del camino</span>` : '<span class="badge">Idea · curso en próxima fase</span>'}
     </div>${starBtn(c.course ?? c.id)}</article>`;
 }
-function courseById(id: string) { return D.courses.find((c: any) => c.id === id); }
+function courseById(id: string) {
+  const base = D.courses.find((c: any) => c.id === id);
+  if (base) return base;
+  if (id.endsWith('__opp')) {
+    const orig = D.courses.find((c: any) => c.id === id.slice(0,-5));
+    if (orig) return { ...orig, id, color: orig.color==='w'?'b':'w',
+      name: orig.name + (orig.color==='w' ? ' con negras' : ' con blancas') };
+  }
+  return undefined;
+}
 
 /* ---------- 5/6. Curso por rangos + pestañas Curso/Trampas/Variantes ---------- */
 const RANKS = ['Inicial', 'Principiante', 'Novato', 'Aprendiz', 'Hábil', 'Graduado', 'Experto', 'Maestro', 'Gran Maestro', 'Leyenda'];
 let courseTab = 'curso';
+
+/* Rangos reales: todas las líneas ordenadas de fácil a difícil (popularidad
+   y dificultad); cada rango suma ~50 posiciones del alumno. */
+function rankChunks() {
+  const all = D.courses.flatMap((c:any)=>courseLines(c).map((l:any)=>({course:c,line:l,
+    pos:l.moves.filter((_:any,ply:number)=>(ply%2===0)===(c.color==='w')).length,
+    key:(l.difficulty??5)*100-(l.popularity??c.popularity??50)})))
+    .sort((a:any,b:any)=>a.key-b.key);
+  const chunks:any[]=[]; let cur:any[]=[], n=0;
+  for(const it of all){ cur.push(it); n+=it.pos; if(n>=50){ chunks.push({items:cur,positions:n}); cur=[]; n=0; } }
+  if(cur.length) chunks.push({items:cur,positions:n});
+  return chunks;
+}
+function rankPathHTML() {
+  const chunks=rankChunks();
+  return `<h3 class="sec">🏅 Rangos · ${TOTAL_POSITIONS} posiciones</h3><div class="list">${chunks.map((ch:any,i:number)=>{
+    const done=ch.items.filter((it:any)=>lineState(it.line.id).stage!=='nueva').length;
+    return `<div class="card"><div class="row between"><b>${RANKS[Math.min(i,RANKS.length-1)]}${i>=RANKS.length?' '+(i-RANKS.length+2):''}</b>
+    <span class="small">${ch.positions} posiciones · ${ch.items.length} líneas · ${done} empezadas</span></div>
+    ${progressBar(Math.round(100*done/ch.items.length))}</div>`;}).join('')}</div>`;
+}
+
 function lineCardInner(course: any, l: any, locked = false) {
   const st = lineState(l.id); const lp = linePct(l);
   const label = { nueva: 'Nueva', guiada: 'Aprendida', practica: 'En práctica', dominada: 'Dominada' }[st.stage];
@@ -387,6 +441,7 @@ function viewCourse(id: string) {
   ${courseStatsHTML(course)}
   <div class="row chips coursetabs">${tabs}</div>
   <div class="row center">
+    <button class="btn" data-action="course" data-id="${id.endsWith('__opp')?id.slice(0,-5):id+'__opp'}">${id.endsWith('__opp')?'↩ Color habitual':'⇄ Practicar con el otro color'}</button>
     <button class="btn" data-action="mixed-test" data-course="${course.id}">🎲 Mejora tu dominio</button>
     <button class="btn primary" data-action="new-lines" data-course="${course.id}">🌱 Aprende nuevas líneas</button>
   </div>
@@ -406,6 +461,7 @@ let T: TrainState | null = null;
 let R: any = null; // repaso suelto
 
 function noteFor(line: any, ply: number): string {
+  if (!Object.keys(line.notes ?? {}).length) return bookText(line.id, ply);
   const keys = Object.keys(line.notes).map(Number).sort((a, b) => a - b);
   const k = [...keys].reverse().find(k => k <= ply + 1);
   return k !== undefined ? line.notes[String(k)] : '';
@@ -1090,20 +1146,55 @@ async function exploreMove(from: string, to: string) {
 
 /* ---------- PUZZLES ---------- */
 let P: any = null; let puzzleTheme = 'all';
+let puzzleBank: any[] | null = null; let puzzleBankLoading = false;
+async function loadPuzzleBank(): Promise<any[]> {
+  if (puzzleBank) return puzzleBank;
+  if (puzzleBankLoading) return D.puzzles;
+  puzzleBankLoading = true;
+  try {
+    const r = await fetch('./puzzles.json');
+    if (!r.ok) throw new Error(String(r.status));
+    const j = await r.json();
+    puzzleBank = j.puzzles.map(([id, fen, moves, rating, theme]: any[]) => {
+      const g = new Chess(fen); const uci = moves.split(' ');
+      const rival = g.move({ from: uci[0].slice(0,2), to: uci[0].slice(2,4), promotion: uci[0][4] || 'q' });
+      const solution: string[] = [];
+      for (const u of uci.slice(1)) solution.push(g.move({ from: u.slice(0,2), to: u.slice(2,4), promotion: u[4] || 'q' }).san);
+      const g2 = new Chess(fen); g2.move(rival.san);
+      return { id, title: theme, rating, theme, fen: g2.fen(), solution,
+        idea: `Tema: ${theme}. Solución única de la base abierta de Lichess.` };
+    });
+  } catch { puzzleBank = D.puzzles; }
+  puzzleBankLoading = false;
+  return puzzleBank!;
+}
+function puzzlePool() { return puzzleBank ?? D.puzzles; }
 function viewPuzzles() {
-  const themes = ['all', ...new Set(D.puzzles.map((p: any) => p.theme))];
-  const list = D.puzzles.filter((p: any) => puzzleTheme === 'all' || p.theme === puzzleTheme);
+  const pool = puzzlePool();
+  const themes = ['all', ...new Set(pool.map((p: any) => p.theme))];
+  const failed = Object.values(progress.srs).filter((r:any)=>r.key.startsWith('puzzle:') && r.lapses>0).length;
   render(`${header('Puzzles', `Tu rating: ${progress.stats.puzzleRating} · resueltos ${progress.stats.puzzlesSolved}/${progress.stats.puzzlesTried}`)}
-  <div class="row chips">${themes.map(t => `<button class="chip ${puzzleTheme === t ? 'on' : ''}" data-action="ptheme" data-v="${t}">${t === 'all' ? 'Todos' : t}</button>`).join('')}</div>
-  <div class="cards">${list.map((p: any) => `
-    <article class="card opening" data-action="puzzle" data-id="${p.id}">
-      ${boardHTML(p.fen, { mini: true, orientation: p.fen.includes(' w ') ? 'w' : 'b' })}
-      <div><h4>${esc(p.title)}</h4><p class="meta">${p.rating} · ${esc(p.theme)} · juegan ${p.fen.includes(' w ') ? 'blancas' : 'negras'}</p></div>
-    </article>`).join('')}</div>
-  <p class="small">Soluciones verificadas con Stockfish al construir la app. En la siguiente fase: paquetes grandes de la base abierta de Lichess por nivel.</p>`);
+  <div class="row"><button class="btn primary" data-action="puzzle-random">🎲 Puzzle aleatorio</button>
+  ${failed?`<button class="btn" data-action="puzzle-failed">↻ Repetir fallados (${failed})</button>`:''}</div>
+  <p class="small">${puzzleBank ? `${pool.length.toLocaleString('es')} puzzles de Lichess (CC0), 1-3 jugadas, solución única.` : 'Cargando banco de puzzles…'}</p>
+  <div class="row chips">${themes.map(t => `<button class="chip ${puzzleTheme === t ? 'on' : ''}" data-action="ptheme" data-v="${t}">${t === 'all' ? 'Todos' : t}</button>`).join('')}</div>`);
+  if (!puzzleBank) loadPuzzleBank().then(()=>{ if (tab==='puzzles' && view.name==='tab') viewPuzzles(); });
+}
+async function startRandomPuzzle(failedOnly=false) {
+  const pool = await loadPuzzleBank();
+  let cands = pool.filter((p:any)=>puzzleTheme==='all'||p.theme===puzzleTheme);
+  if (failedOnly) {
+    const ids = new Set(Object.values(progress.srs).filter((r:any)=>r.key.startsWith('puzzle:')).map((r:any)=>r.key.slice(7)));
+    const f = cands.filter((p:any)=>ids.has(p.id)); if (f.length) cands=f;
+  }
+  const near = cands.filter((p:any)=>Math.abs(p.rating-progress.stats.puzzleRating)<=350);
+  const list = near.length?near:cands;
+  const p = list[Math.floor(Math.random()*list.length)];
+  if (p) startPuzzle(p.id);
 }
 function startPuzzle(id: string) {
-  const p = D.puzzles.find((x: any) => x.id === id);
+  const p = puzzlePool().find((x: any) => x.id === id) ?? D.puzzles.find((x:any)=>x.id===id);
+  if (!p) { loadPuzzleBank().then(()=>startPuzzle(id)); return; }
   P = { p, game: new Chess(p.fen), step: 0, selected: null, feedback: '', arrow: null, tried: false, last: null };
   view = { name: 'puzzle' }; renderPuzzle();
 }
@@ -1115,7 +1206,7 @@ function renderPuzzle() {
   <button class="btn ghost" data-action="tab" data-tab="puzzles">← Puzzles</button>
   <div class="boardwrap" id="board">${boardHTML(P.game.fen(), { orientation: P.p.fen.includes(' w ') ? 'w' : 'b', selected: P.selected, targets, arrow: P.arrow, lastMove: P.last, interactive: !P.feedback && P.step < P.p.solution.length })}</div>
   <p class="turn">${P.feedback ? '' : `Juegan ${color === 'w' ? 'blancas' : 'negras'}: encuentra la mejor jugada`}</p>
-  <div class="feedback-slot">${P.feedback ? `<div class="feedback">${P.feedback}<div class="row"><button class="btn primary" data-action="tab" data-tab="puzzles">Más puzzles</button><button class="btn" data-action="analysis-current" data-fen="${P.game.fen()}">🔎 Analizar posición</button></div></div>`
+  <div class="feedback-slot">${P.feedback ? `<div class="feedback">${P.feedback}<div class="row"><button class="btn primary" data-action="puzzle-random">🎲 Siguiente puzzle</button><button class="btn" data-action="analysis-current" data-fen="${P.game.fen()}">🔎 Analizar posición</button></div></div>`
     : `<div class="row"><button class="btn" data-action="puzzle-hint">💡 Pista</button><button class="btn" data-action="puzzle-solution">Ver solución</button></div>`}</div>`);
   if (!P.feedback) persistResume(); else clearResume();
 }
@@ -1131,14 +1222,14 @@ function puzzleMove(from: string, to: string) {
     if (P.step >= P.p.solution.length || P.game.isCheckmate()) {
       progress.stats.puzzlesSolved++;
       progress.stats.puzzleRating += Math.max(4, Math.round((P.p.rating - progress.stats.puzzleRating) / 25) + 8);
-      markToday(); save();
+      markToday(); srsAnswer('puzzle:'+P.p.id, P.p.fen, P.p.solution[0], 'Puzzle '+P.p.theme, true); save();
       P.feedback = `<p>✅ Resuelto. <b>Idea:</b> ${esc(P.p.idea)}</p>`;
     } else {
       const reply = P.p.solution[P.step];
       setTimeout(() => { if (!P) return; const rm = P.game.move(reply); P.last = { from: rm.from, to: rm.to }; queueAnim(rm); P.step++; renderPuzzle(); }, 600);
     }
   } else {
-    progress.stats.puzzleRating = Math.max(400, progress.stats.puzzleRating - 8); save();
+    progress.stats.puzzleRating = Math.max(400, progress.stats.puzzleRating - 8); srsAnswer('puzzle:'+P.p.id, P.p.fen, expected, 'Puzzle '+P.p.theme, false, mv.san); save();
     P.feedback = `<p>❌ ${esc(mv.san)} no es. La jugada era <b>${esc(expected)}</b>.</p><p>🧠 <b>Idea:</b> ${esc(P.p.idea)}</p>`;
     const exp = new Chess(P.game.fen()).move(expected);
     P.arrow = { from: exp.from, to: exp.to };
@@ -1393,6 +1484,17 @@ function lichessHTML() {
   </div>`;
 }
 
+
+function repertoireHTML() {
+  const r = repertoire as any;
+  const row = (x:any) => `<div class="row between"><span>${x.color==='w'?'⚪':'⚫'} ${esc(x.label)} <span class="small">${x.games} partidas${x.scorePct!=null?` · ${x.scorePct}%`:''}</span></span>
+    <button class="btn" data-action="course" data-id="${x.courseId}">Entrenar</button></div>`;
+  return `<h3 class="sec">🎯 Tu repertorio (Lichess ${esc(r.user)} · ${r.games} partidas)</h3>
+  <div class="card"><p class="small"><b>A pulir</b> — donde más pierdes:</p>${r.improve.map(row).join('')}
+  <p class="small"><b>Te va bien</b> — mantener:</p>${r.keep.map(row).join('')}
+  <p class="small"><b>Nuevas</b> — apenas las juegas:</p>${r.new.map(row).join('')}</div>`;
+}
+
 /* ---------- MÁS / STATS / LICHESS ---------- */
 function viewMas() {
   const s = progress.stats;
@@ -1408,6 +1510,7 @@ function viewMas() {
   <h3 class="sec">Posiciones donde más fallas</h3>
   ${worst.length ? `<div class="list">${worst.map((r: any) => `<div class="card"><b>${esc(r.label)}</b><span class="small"> · fallada ${r.lapses} vez/veces · jugada correcta ${esc(r.expected)}${r.lastError ? ` · tu error típico ${esc(r.lastError)}` : ''}</span></div>`).join('')}</div>`
     : '<p class="small">Aún no hay errores registrados. Entrena una línea y aparecerán aquí.</p>'}
+  ${repertoireHTML()}
   <h3 class="sec">Tus partidas de Lichess (opcional)</h3>
   ${lichessHTML()}
   <h3 class="sec">Tus datos</h3>
@@ -1421,7 +1524,7 @@ function viewMas() {
   </div>
   <h3 class="sec">Acerca de</h3>
   <div class="card small">
-    <p><b>Chess Cross</b> v1.3 · PWA instalable y offline.</p>
+    <p><b>Chess Cross</b> v1.4 · PWA instalable y offline.</p>
     <p>Motor: ${ENGINE_INFO}. Stockfish es software libre GPL-3.0; el texto de la licencia va en <span class="mono">engine/GPL-3.0.txt</span> y el código fuente está en github.com/nmrugg/stockfish.js y github.com/official-stockfish/Stockfish.</p>
     <p>Reglas: chess.js (BSD-2-Clause). Piezas: conjunto cburnett de Colin M.L. Burnett (SVG de Lichess), usado bajo licencia BSD. Tablero, cursos y explicaciones: propios. Sin marca ni contenidos de Lotus Chess.</p>
   </div>`);
@@ -1536,6 +1639,8 @@ app.addEventListener('click', async (e) => {
   else if (a === 'review-next' && R) { const q = R.queue; R = null; runQueueItem(q.shift(), q); }
   else if (a === 'ptheme') { puzzleTheme = el.dataset.v!; viewPuzzles(); }
   else if (a === 'puzzle') startPuzzle(el.dataset.id!);
+  else if (a === 'puzzle-random') startRandomPuzzle();
+  else if (a === 'puzzle-failed') startRandomPuzzle(true);
   else if (a === 'puzzle-hint' && P) {
     const exp = new Chess(P.game.fen()).move(P.p.solution[P.step]);
     P.arrow = { from: exp.from, to: exp.to }; renderPuzzle();

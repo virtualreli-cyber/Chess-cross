@@ -3,6 +3,8 @@
 import { Chess } from 'chess.js';
 import data from '../src/data.json' with { type: 'json' };
 import book from '../src/book.json' with { type: 'json' };
+import extra from '../src/openings-extra.json' with { type: 'json' };
+import repertoire from '../src/repertoire.json' with { type: 'json' };
 import { explainMove } from '../src/explain.ts';
 import { readFileSync } from 'node:fs';
 
@@ -75,6 +77,26 @@ if (!lichessSrc.includes("perfType: (opts.speeds?.length ? opts.speeds : LICHESS
   fail('la petición Lichess no usa los ritmos elegidos');
 if (!lichessSrc.includes('bySpeed') || !lichessSrc.includes('speedDone')) fail('sin estadísticas por ritmo');
 
+let extraLines=0, extraPos=0;
+for (const course of extra.courses) for (const sec of course.sections) for (const l of sec.lines) {
+  extraLines++; const g=new Chess();
+  l.moves.forEach((m,i)=>{ try{g.move(m);}catch{ fail(`extra ${l.id} ply ${i}: ${m} ilegal`); }
+    if((i%2===0)===(course.color==='w')) extraPos++; });
+  if (!l.summary?.advantage || !l.summary?.plan) fail(`extra ${l.id} sin resumen`);
+}
+if (extraLines < 120) fail(`solo ${extraLines} líneas extra`);
+for (const sec of ['improve','keep','new']) for (const r of repertoire[sec])
+  if (![...data.courses,...extra.courses].some(c=>c.id===r.courseId)) fail(`repertorio curso inexistente ${r.courseId}`);
+const bank = JSON.parse(readFileSync(new URL('../public/puzzles.json', import.meta.url),'utf8'));
+if (bank.puzzles.length < 5000) fail(`banco puzzles ${bank.puzzles.length}`);
+for (const [id,fen,moves,rating,theme] of bank.puzzles) {
+  const g=new Chess(fen); const uci=moves.split(' ');
+  if (uci.length<2||uci.length>6||uci.length%2) fail(`puzzle ${id} longitud ${uci.length}`);
+  for (const u of uci) { try{ g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'}); }catch{ fail(`puzzle ${id} ilegal ${u}`); break; } }
+  if (theme.startsWith('mate') && !g.isCheckmate()) fail(`puzzle ${id} no mate`);
+}
+console.log(`Banco puzzles: ${bank.puzzles.length}`);
+console.log(`Extra: ${extra.courses.length} cursos · ${extraLines} líneas · ${extraPos} posiciones`);
 console.log(`Catálogo: ${data.catalog.length} aperturas · Cursos: ${data.courses.length} (${userMoves} jugadas del alumno) · Puzzles: ${data.puzzles.length} · Finales: ${data.endgames.length}`);
 if (errors) { console.error(`${errors} errores`); process.exit(1); }
 console.log('✓ Todo el contenido es legal y los mates en 1 son mate.');
