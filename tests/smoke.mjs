@@ -32,6 +32,13 @@ let saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1') ??
 check('Fallo guiado NO entra en SRS', !Object.values(saved.srs ?? {}).some(r => r.lapses >= 1));
 click(doc.querySelector('[data-square="e2"]'));
 click(doc.querySelector('[data-square="e4"]'));
+// Sin parpadeo: una sola pieza en destino, deslizándose sobre su propio nodo,
+// sin clones .anim-piece ni pieza oculta.
+const e4imgs = doc.querySelectorAll('[data-sq="e4"] img.piece-img');
+check('Movimiento sin parpadeo: una sola pieza, sin clon ni ocultación',
+  e4imgs.length === 1 && e4imgs[0].classList.contains('sliding') &&
+  !doc.querySelector('.anim-piece') && e4imgs[0].style.visibility !== 'hidden' &&
+  doc.querySelectorAll('#board img.piece-img').length === 32);
 await sleep(700);
 check('Guiado avanza y rival responde', doc.body.textContent.includes('Paso 3 de'));
 check('Resaltado salida/llegada del rival (e7→e5)', doc.querySelector('.sq.last-from')?.dataset.sq === 'e7' && doc.querySelector('.sq.last-to')?.dataset.sq === 'e5');

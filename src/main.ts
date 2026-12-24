@@ -13,6 +13,10 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 let tab = 'hoy';
 let view: any = { name: 'tab' }; // {name:'course'|'train'|'review'|'puzzle'|'endgame'|'analysis'|'lichess', ...}
 
+// Precarga y decodifica las 12 piezas una vez: al repintar el tablero tras
+// cada jugada, el navegador reutiliza el bitmap y ninguna pieza parpadea.
+for (const c of 'wb') for (const t of 'KQRBNP') { const i = new Image(); i.src = `./piece/${c}${t}.svg`; i.decode?.().catch(() => undefined); }
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => undefined);
 
 function header(title: string, sub = '') {
@@ -25,9 +29,13 @@ function nav() {
 }
 const scrollByKey: Record<string, number> = {};
 function viewKey() { return tab + ':' + view.name; }
+let lastRenderedKey = '';
 function render(html: string, mode: 'keep' | 'restore' | 'top' = 'keep') {
   if (mode === 'keep') scrollByKey[viewKey()] = window.scrollY;
-  app.innerHTML = `<main>${html}</main>${nav()}`;
+  // La animación de entrada solo al cambiar de vista: si se repite en cada
+  // repintado (cada jugada), toda la pantalla parpadea.
+  const enter = viewKey() !== lastRenderedKey; lastRenderedKey = viewKey();
+  app.innerHTML = `<main${enter ? ' class="view-enter"' : ''}>${html}</main>${nav()}`;
   window.scrollTo(0, mode === 'top' ? 0 : (scrollByKey[viewKey()] ?? 0));
   playPendingAnim();
 }
@@ -52,20 +60,29 @@ function playPendingAnim() {
   const orientation = (board.dataset.orientation as 'w' | 'b') || 'w';
   const slide = (from: string, to: string, src?: string) => {
     const destSq = board.querySelector(`[data-sq="${to}"]`);
-    const destImg = destSq?.querySelector('img.piece-img') as HTMLElement | null;
-    if (!destImg) return;
+    const img = destSq?.querySelector('img.piece-img') as HTMLImageElement | null;
+    if (!img) return;
     const a = squareXY(from, orientation), b = squareXY(to, orientation);
-    const el = document.createElement('div');
-    el.className = 'anim-piece';
-    el.style.left = a.x * 12.5 + '%'; el.style.top = a.y * 12.5 + '%';
-    el.innerHTML = `<img src="${src ?? (destImg as HTMLImageElement).getAttribute('src')}" alt="">`;
-    destImg.style.visibility = 'hidden';
-    board.appendChild(el);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      el.style.transition = 'transform 320ms cubic-bezier(.22,.61,.36,1)';
-      el.style.transform = `translate(${(b.x - a.x) * 100}%, ${(b.y - a.y) * 100}%)`;
-    }));
-    setTimeout(() => { el.remove(); destImg.style.visibility = ''; }, 380);
+    const dx = b.x - a.x, dy = b.y - a.y;
+    if (!dx && !dy) return;
+    // FLIP sobre el propio nodo ya pintado: la pieza se ve una sola vez y
+    // nunca desaparece ni se duplica (sin clon, sin ocultar/mostrar).
+    // La imagen ocupa el 88% de la casilla: un desplazamiento de una casilla
+    // equivale al 100/0.88 % del ancho de la imagen.
+    const finalSrc = img.getAttribute('src');
+    if (src && src !== finalSrc) img.src = src; // peón que corona: desliza como peón
+    img.classList.add('sliding');
+    img.style.transform = `translate(${(-dx * 100 / 0.88).toFixed(3)}%, ${(-dy * 100 / 0.88).toFixed(3)}%)`;
+    void img.offsetWidth; // fija la posición inicial antes de pintar
+    requestAnimationFrame(() => {
+      img.style.transition = 'transform 320ms cubic-bezier(.22,.61,.36,1)';
+      img.style.transform = 'translate(0, 0)';
+    });
+    setTimeout(() => {
+      img.classList.remove('sliding');
+      img.style.transition = ''; img.style.transform = '';
+      if (src && finalSrc && img.getAttribute('src') !== finalSrc) img.src = finalSrc;
+    }, 360);
   };
   slide(anim.from, anim.to, anim.src);
   if (anim.rook) slide(anim.rook.from, anim.rook.to);

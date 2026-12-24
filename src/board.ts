@@ -34,7 +34,7 @@ export function boardHTML(fen: string, opts: BoardOpts = {}): string {
       opts.targets?.includes(sq) ? (piece ? 'target-cap' : 'target') : ''].join(' ');
     const coord = !opts.mini && x === 0 ? `<span class="coord rank">${r + 1}</span>` : '';
     const coordF = !opts.mini && y === 7 ? `<span class="coord file">${files[f]}</span>` : '';
-    const p = piece ? `<img class="piece-img" src="./piece/${piece.color}${PIECE_FILE[piece.type]}.svg" alt="" draggable="false">` : '';
+    const p = piece ? `<img class="piece-img" decoding="sync" src="./piece/${piece.color}${PIECE_FILE[piece.type]}.svg" alt="" draggable="false">` : '';
     cells += `<div class="${cls}" data-sq="${sq}" ${opts.interactive ? `data-square="${sq}" role="button" aria-label="${sq}"` : ''}>${coord}${coordF}${p}</div>`;
   }
   let arrow = '';
