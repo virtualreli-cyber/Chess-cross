@@ -79,3 +79,13 @@ no necesita cabeceras COOP/COEP, que GitHub Pages no permite fijar.
 - Verificación visual con navegador real pendiente: el Chromium del entorno de construcción
   no arrancó; se verificó con jsdom ejecutando el bundle y simulando toques, más curl sobre
   `dist/` servido en local.
+
+
+## Créditos y licencias
+
+- Piezas: conjunto **cburnett** de Colin M.L. Burnett, SVG distribuidos por Lichess
+  (github.com/lichess-org/lila/tree/master/public/piece/cburnett), usados bajo licencia BSD.
+- Motor: Stockfish (GPL-3.0), vía paquete npm `stockfish`.
+- Reglas: chess.js (BSD-2-Clause).
+- Importación Lichess: API pública de lichess.org, ejecutada desde el navegador del usuario;
+  las partidas importadas se guardan solo en su dispositivo.

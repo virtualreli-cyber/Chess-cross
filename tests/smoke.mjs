@@ -18,26 +18,49 @@ const check = (name, cond) => { console.log(cond ? '✓' : '✗', name); if (!co
 check('Hoy carga con sesión guiada', doc.body.textContent.includes('Entrenamiento de hoy'));
 click(doc.querySelector('[data-tab="aperturas"]'));
 check('Catálogo con 24 aperturas y mini-tableros', doc.querySelectorAll('.card.opening').length === 24 && doc.querySelectorAll('.board.mini').length === 24);
+check('Piezas SVG cburnett en mini-tableros', !!doc.querySelector('img.piece-img[src*="piece/"]'));
 click([...doc.querySelectorAll('.card.opening')].find(e => e.textContent.includes('Italiana')));
-check('Curso Italiana con secciones', doc.body.textContent.includes('Giuoco Pianissimo') && doc.body.textContent.includes('Líneas castigo'));
-click(doc.querySelector('[data-action="train"]'));
-check('Tablero de entrenamiento con coordenadas', !!doc.querySelector('#board .board') && doc.body.textContent.includes('Tu turno'));
-// Jugar e2-e4 (correcta en la línea principal)
-click(doc.querySelector('[data-square="e2"]'));
-click(doc.querySelector('[data-square="e4"]'));
-await sleep(700); // respuesta del rival e5
-check('Jugada correcta aceptada y rival responde', doc.body.textContent.includes('Jugada 3 de'));
-// Jugar una incorrecta: Nf3 es la esperada; jugar d4
+check('Curso Italiana con método Aprender/Practicar', doc.body.textContent.includes('Giuoco Pianissimo') && doc.body.textContent.includes('Aprender') && doc.body.textContent.includes('Practicar'));
+
+// Modo guiado: flecha + explicación, sin castigo
+click(doc.querySelector('[data-action="train"][data-mode="guided"]'));
+check('Modo guiado claro en UI con flecha', doc.body.textContent.includes('Aprender guiado') && !!doc.querySelector('.arrows') && doc.body.textContent.includes('La jugada es'));
 click(doc.querySelector('[data-square="d2"]'));
 click(doc.querySelector('[data-square="d4"]'));
-check('Fallo muestra flecha y explicación', doc.body.textContent.includes('no es la del repertorio') && !!doc.querySelector('.arrows'));
-const saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
-check('Error guardado en repaso espaciado', Object.values(saved.srs).some(r => r.lapses === 1));
+check('Fallo guiado sin castigo', doc.body.textContent.includes('sin prisa'));
+let saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1') ?? '{"srs":{}}');
+check('Fallo guiado NO entra en SRS', !Object.values(saved.srs ?? {}).some(r => r.lapses >= 1));
+click(doc.querySelector('[data-square="e2"]'));
+click(doc.querySelector('[data-square="e4"]'));
+await sleep(700);
+check('Guiado avanza y rival responde', doc.body.textContent.includes('Paso 3 de'));
+for (let i = 0; i < 40 && !doc.body.textContent.includes('Practicarla ahora'); i++) {
+  const btn = doc.querySelector('[data-action="guided-next"]');
+  if (btn) click(btn);
+  await sleep(550);
+}
+check('Línea guiada completada y ofrece practicar', doc.body.textContent.includes('Línea aprendida guiada') && doc.body.textContent.includes('Practicarla ahora'));
+saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
+check('Estado línea = guiada', Object.values(saved.lineState ?? {}).some(s => s.stage === 'guiada'));
+
+// Modo práctica: de memoria, fallo -> flecha + SRS
+click([...doc.querySelectorAll('[data-action="train"]')].find(e => e.textContent.includes('Practicarla ahora')));
+check('Modo práctica claro sin flecha previa', doc.body.textContent.includes('Practicar de memoria') && !doc.querySelector('.arrows'));
+click(doc.querySelector('[data-square="e2"]'));
+click(doc.querySelector('[data-square="e4"]'));
+await sleep(700);
+check('Práctica: jugada correcta aceptada', doc.body.textContent.includes('Jugada 3 de'));
+click(doc.querySelector('[data-square="d2"]'));
+click(doc.querySelector('[data-square="d4"]'));
+check('Fallo en práctica muestra flecha y explicación', doc.body.textContent.includes('no es la del repertorio') && !!doc.querySelector('.arrows'));
+saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
+check('Error de práctica guardado en SRS', Object.values(saved.srs).some(r => r.lapses === 1));
 click(doc.querySelector('[data-action="retry"]'));
 click(doc.querySelector('[data-square="g1"]'));
 click(doc.querySelector('[data-square="f3"]'));
 await sleep(700);
 check('Tras repetir, la línea avanza', doc.body.textContent.includes('Jugada 5 de'));
+
 click(doc.querySelector('[data-tab="puzzles"]'));
 check('20 puzzles listados', doc.querySelectorAll('.card.opening').length === 20);
 click(doc.querySelector('[data-action="puzzle"]'));
@@ -47,7 +70,11 @@ check('Puzzle de mate resuelto', doc.body.textContent.includes('Resuelto'));
 click(doc.querySelector('[data-tab="finales"]'));
 check('6 finales listados', doc.querySelectorAll('.card.opening').length === 6);
 click(doc.querySelector('[data-tab="mas"]'));
-check('Más: stats, Lichess y exportar', doc.body.textContent.includes('Posiciones donde más fallas') && doc.body.textContent.includes('Lichess') && doc.body.textContent.includes('Exportar progreso'));
+check('Más: stats, importación Lichess real y exportar',
+  doc.body.textContent.includes('Posiciones donde más fallas') &&
+  doc.body.textContent.includes('Importar y analizar mis partidas') &&
+  !!doc.querySelector('[data-action="lichess-import"]') &&
+  doc.body.textContent.includes('Exportar progreso'));
 
 console.log(fails ? `${fails} fallos` : '✓ Smoke test completo OK');
 process.exit(fails ? 1 : 0);

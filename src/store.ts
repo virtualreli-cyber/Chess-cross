@@ -3,23 +3,26 @@ export interface SrsRecord {
   key: string; fen: string; expected: string; label: string;
   ease: number; interval: number; due: number; reps: number; lapses: number; lastError?: string;
 }
+export type LineStage = 'nueva' | 'guiada' | 'practica' | 'dominada';
+export interface LineState { stage: LineStage; guidedDone: number; practiceRuns: number; cleanRuns: number; lastRun?: number }
 export interface Progress {
   version: number;
   srs: Record<string, SrsRecord>;
   stats: { correct: number; wrong: number; puzzlesSolved: number; puzzlesTried: number; puzzleRating: number; endgamesDone: string[]; linesDone: string[] };
   days: string[]; // fechas YYYY-MM-DD con entrenamiento (racha)
   lichessUser: string;
+  lineState: Record<string, LineState>;
   settings: { sound: boolean };
 }
 const KEY = 'chess-cross-progress-v1';
 const blank = (): Progress => ({
   version: 1, srs: {},
   stats: { correct: 0, wrong: 0, puzzlesSolved: 0, puzzlesTried: 0, puzzleRating: 1500, endgamesDone: [], linesDone: [] },
-  days: [], lichessUser: '', settings: { sound: false },
+  days: [], lichessUser: '', lineState: {}, settings: { sound: false },
 });
 export let progress: Progress = load();
 function load(): Progress {
-  try { const raw = localStorage.getItem(KEY); if (raw) return { ...blank(), ...JSON.parse(raw) }; } catch { /* corrupto: empezar de cero */ }
+  try { const raw = localStorage.getItem(KEY); if (raw) { const p = { ...blank(), ...JSON.parse(raw) }; p.lineState ??= {}; return p; } } catch { /* corrupto: empezar de cero */ }
   return blank();
 }
 export function save() { localStorage.setItem(KEY, JSON.stringify(progress)); }
@@ -63,4 +66,16 @@ export function importProgress(json: string): boolean {
     if (!p || typeof p !== 'object' || !p.srs || !p.stats) return false;
     progress = { ...blank(), ...p }; save(); return true;
   } catch { return false; }
+}
+
+export function lineState(id: string): LineState {
+  return progress.lineState[id] ?? { stage: progress.stats.linesDone.includes(id) ? 'practica' : 'nueva', guidedDone: 0, practiceRuns: 0, cleanRuns: 0 };
+}
+export function setLineStage(id: string, stage: LineStage, clean = false) {
+  const st = lineState(id);
+  if (stage === 'guiada') st.guidedDone++;
+  if (stage === 'practica' || stage === 'dominada') { st.practiceRuns++; if (clean) st.cleanRuns++; }
+  st.stage = stage; st.lastRun = Date.now();
+  progress.lineState[id] = st; save();
+  return st;
 }

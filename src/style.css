@@ -49,10 +49,8 @@ label.btn.file{display:inline-block}
 .sq.last{box-shadow:inset 0 0 0 100px rgba(217,108,43,.35)}
 .sq.target::after{content:"";width:30%;height:30%;border-radius:50%;background:rgba(62,125,58,.55);position:absolute}
 .sq.target-cap{box-shadow:inset 0 0 0 5px rgba(62,125,58,.75)}
-.piece{font-size:clamp(26px,9.5vw,52px);line-height:1;pointer-events:none}
-.board.mini .piece{font-size:15px}
-.piece.w{color:#fffdf7;text-shadow:0 0 2px #000,0 2px 3px rgba(0,0,0,.55),-1px 0 0 #444,1px 0 0 #444,0 -1px 0 #444}
-.piece.b{color:#241722;text-shadow:0 1px 2px rgba(255,255,255,.35)}
+.piece-img{width:88%;height:88%;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(43,29,38,.35))}
+.board.mini .piece-img{width:92%;height:92%;filter:none}
 .coord{position:absolute;font-size:11px;font-weight:700;opacity:.75;pointer-events:none}
 .coord.rank{top:3px;left:4px}.coord.file{bottom:2px;right:5px}
 .sq.light .coord{color:var(--sq-d)} .sq.dark .coord{color:var(--sq-l)}
@@ -63,4 +61,16 @@ nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(255,253,247,.9
 nav.bottom button{background:none;border:none;font-size:.78rem;font-weight:600;color:var(--muted);display:grid;gap:2px;justify-items:center;padding:4px 10px;cursor:pointer}
 nav.bottom button span{font-size:1.35rem}
 nav.bottom button.active{color:var(--orange-d)}
-@media(min-width:700px){main{padding-top:26px}.piece{font-size:52px}}
+@media(min-width:700px){main{padding-top:26px}}
+
+.modebanner{display:flex;gap:10px;align-items:center;border-radius:16px;padding:12px 14px;margin:10px 0;font-weight:700}
+.modebanner.guided{background:#e2efd9;color:#2f5d2a;border:1px solid #b9d6a8}
+.modebanner.practice{background:#fdeeda;color:#8a4a12;border:1px solid #f2cf9f}
+.modebanner span{font-weight:400;font-size:.9rem}
+.stage{font-size:.78rem;font-weight:700;border-radius:999px;padding:3px 10px;background:#efe6d8;color:var(--muted)}
+.stage.guiada{background:#e2efd9;color:var(--green)} .stage.practica{background:#fdeeda;color:#8a4a12} .stage.dominada{background:var(--plum);color:#fff}
+.progressbar{height:12px;background:#efe6d8;border-radius:999px;overflow:hidden;margin:10px 0}
+.progressbar i{display:block;height:100%;background:linear-gradient(90deg,var(--plum2),var(--orange));transition:width .3s}
+table.stats{width:100%;border-collapse:collapse;font-size:.92rem}
+table.stats th,table.stats td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+table.stats td.num,table.stats th.num{text-align:right}
