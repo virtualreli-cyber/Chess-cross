@@ -177,14 +177,25 @@ click(doc.querySelector('[data-action="analysis"]'));
 check('Análisis con barra de evaluación y motor automático', !!doc.querySelector('.evalbar') && doc.body.textContent.includes('Motor automático') && doc.body.textContent.includes('MultiPV'));
 click(doc.querySelector('[data-square="e2"]')); click(doc.querySelector('[data-square="e4"]'));
 check('Análisis: resaltado salida/llegada e2→e4', doc.querySelector('.sq.last-from')?.dataset.sq === 'e2' && doc.querySelector('.sq.last-to')?.dataset.sq === 'e4');
+const tPuzzles = Date.now();
 click(doc.querySelector('[data-tab="puzzles"]'));
+check('Puzzles: entrar no cuelga la app (<1s, banco en crudo)', Date.now() - tPuzzles < 1000 &&
+  !!doc.querySelector('[data-action="puzzle-random"]'));
 await sleep(300);
-check('Puzzles: aleatorio y banco Lichess', !!doc.querySelector('[data-action="puzzle-random"]'));
 click(doc.querySelector('[data-action="puzzle-random"]'));
 await sleep(300);
-check('Puzzle aleatorio abierto con tablero', !!doc.querySelector('#board .board'));
+check('Puzzle aleatorio abierto con tablero y botones flotantes fijos',
+  !!doc.querySelector('#board .board') && !!doc.querySelector('.actionbar [data-action="puzzle-hint"]') &&
+  !!doc.querySelector('.actionbar [data-action="puzzle-solution"]') && !doc.querySelector('nav.bottom'));
 click(doc.querySelector('[data-action="puzzle-solution"]'));
-check('Puzzle: solución y tablero se queda', doc.body.textContent.includes('Solución') && !!doc.querySelector('#board .board'));
+check('Puzzle: solución, tablero se queda y Siguiente en barra flotante (sin scroll)',
+  doc.body.textContent.includes('Solución') && !!doc.querySelector('#board .board') &&
+  !!doc.querySelector('.actionbar [data-action="puzzle-random"]'));
+click(doc.querySelector('.actionbar [data-action="puzzle-random"]'));
+await sleep(300);
+check('Puzzle: Siguiente abre otro puzzle directamente', !!doc.querySelector('#board .board') &&
+  !!doc.querySelector('.actionbar [data-action="puzzle-hint"]'));
+click(doc.querySelector('[data-action="tab"][data-tab="puzzles"]'));
 click(doc.querySelector('[data-tab="finales"]'));
 check('6 finales listados', doc.querySelectorAll('.card.opening').length === 6);
 click(doc.querySelector('[data-tab="mas"]'));
@@ -207,7 +218,7 @@ check('Más › Tus datos: exportar/importar', doc.body.textContent.includes('Ex
   !!doc.querySelector('#import-file'));
 click(doc.querySelector('[data-action="mas-back"]'));
 click(doc.querySelector('[data-action="mas-open"][data-section="acerca"]'));
-check('Más › Acerca de con versión', doc.body.textContent.includes('v1.6'));
+check('Más › Acerca de con versión', doc.body.textContent.includes('v1.7'));
 click(doc.querySelector('[data-action="mas-back"]'));
 click(doc.querySelector('[data-action="mas-open"][data-section="estadisticas"]'));
 check('Más › Estadísticas en su pantalla', doc.body.textContent.includes('precisión cursos') &&
@@ -432,6 +443,32 @@ check('Libre: tablero directo, sin pantalla intermedia, apertura y color visible
   check('Textos: tablero dimensionado por alto (libro/investigar/quiz)',
     v16.includes('.book-lesson .boardwrap.lesson-board') &&
     v16.includes('.quiz-ask .boardwrap.lesson-board') && v16.includes('100dvh'));
+}
+{
+  // Repaso SRS: el tablero NO se gira al responder y Continuar va fijo abajo.
+  const dom2 = new JSDOM('<!doctype html><body><div id="app"></div></body>', {
+    url: 'http://localhost/chess-cross/', runScripts: 'dangerously', pretendToBeVisual: true });
+  const w2 = dom2.window;
+  const fenB = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2'; // mueven negras, esperado ...d6
+  w2.localStorage.setItem('chess-cross-progress-v1', JSON.stringify({
+    version: 1, days: [], lichessUser: '', lineState: {}, myOpenings: [],
+    stats: { correct: 0, wrong: 0, puzzlesSolved: 0, puzzlesTried: 0, puzzleRating: 1500, endgamesDone: [], linesDone: [] },
+    srs: { 'x:y:0': { key: 'x:y:0', fen: fenB, expected: 'd6', label: 'Prueba repaso', ease: 2.5, interval: 0, due: Date.now() - 1000, reps: 0, lapses: 2, lastError: 'e6' } } }));
+  w2.eval(bundle);
+  const d2 = w2.document;
+  const click2 = (el) => el.dispatchEvent(new w2.MouseEvent('click', { bubbles: true }));
+  click2(d2.querySelector('[data-action="session"][data-min="5"]'));
+  await sleep(200);
+  const orient0 = d2.querySelector('#board .board')?.dataset.orientation;
+  check('Repaso: tablero orientado a negras y Continuar fijo (deshabilitado)',
+    orient0 === 'b' && !!d2.querySelector('.actionbar [data-action="review-next"], .actionbar .btn[disabled]'));
+  click2(d2.querySelector('[data-square="d7"]')); click2(d2.querySelector('[data-square="d6"]'));
+  await sleep(200);
+  const orient1 = d2.querySelector('#board .board')?.dataset.orientation;
+  check('Repaso: tras acertar el tablero NO se gira y Continuar está en la barra flotante',
+    orient1 === 'b' && d2.body.textContent.includes('Correcta') &&
+    d2.querySelector('.actionbar [data-action="review-next"]')?.textContent.includes('Continuar') &&
+    !d2.querySelector('nav.bottom'));
 }
 console.log(fails ? `${fails} fallos` : '✓ Smoke test completo OK');
 process.exit(fails ? 1 : 0);

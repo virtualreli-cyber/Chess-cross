@@ -917,17 +917,24 @@ function finishLine() {
   paintFinalEval(T.course, finalFen);
 }
 function startReview(rec: any, queue: any[] = []) {
-  R = { rec, game: new Chess(rec.fen), selected: null, feedback: '', arrow: null, queue, last: null };
+  // Orientación fija de todo el ejercicio: la del color que mueve en la
+  // posición inicial. Nunca se gira al responder (antes salía de
+  // game.turn() y tras la jugada correcta el tablero daba la vuelta).
+  R = { rec, game: new Chess(rec.fen), orientation: rec.fen.includes(' b ') ? 'b' : 'w',
+    selected: null, feedback: '', arrow: null, queue, last: null };
   view = { name: 'review' }; renderReview();
 }
 function renderReview() {
   if (!R) return;
-  const color = R.game.turn();
   const targets = R.selected ? R.game.moves({ square: R.selected as never, verbose: true }).map((m: any) => m.to) : [];
   render(`${header('Repaso espaciado', R.rec.label)}
+  <button class="btn ghost" data-action="tab" data-tab="hoy">← Hoy</button>
   <p class="goal">Posición que fallaste ${R.rec.lapses} vez/veces${R.rec.lastError ? ` (jugaste ${esc(R.rec.lastError)})` : ''}. ¿Cuál es la jugada?</p>
-  <div class="boardwrap" id="board">${boardHTML(R.game.fen(), { orientation: color, selected: R.selected, targets, arrow: R.arrow, lastMove: R.last, interactive: !R.feedback })}</div>
-  <div class=\"feedback-slot\">${R.feedback ? `<div class="feedback">${R.feedback}<div class="row"><button class="btn primary" data-action="review-next">Siguiente</button><button class="btn" data-action="analysis-current" data-fen="${R.game.fen()}">🔎 Analizar posición</button></div></div>` : ''}</div>`);
+  <div class="boardwrap lesson-board" id="board">${boardHTML(R.game.fen(), { orientation: R.orientation, selected: R.selected, targets, arrow: R.arrow, lastMove: R.last, interactive: !R.feedback })}</div>
+  <div class="phrasezone">${R.feedback ? `<div class="feedback">${R.feedback}</div>` : ''}</div>
+  <div class="actionbar">${R.feedback
+    ? `<button class="btn primary" data-action="review-next">Continuar</button><button class="btn" data-action="analysis-current" data-fen="${R.game.fen()}">🔎 Analizar posición</button>`
+    : `<button class="btn primary" disabled>Continuar</button>`}</div>`, 'keep', true);
 }
 function reviewMove(from: string, to: string) {
   if (!R || R.feedback) return;
@@ -1353,39 +1360,53 @@ async function exploreMove(from: string, to: string) {
 
 /* ---------- PUZZLES ---------- */
 let P: any = null; let puzzleTheme = 'all';
-let puzzleBank: any[] | null = null; let puzzleBankLoading = false;
-async function loadPuzzleBank(): Promise<any[]> {
-  if (puzzleBank) return puzzleBank;
-  if (puzzleBankLoading) return D.puzzles;
-  puzzleBankLoading = true;
-  try {
-    const r = await fetch('./puzzles.json');
-    if (!r.ok) throw new Error(String(r.status));
-    const j = await r.json();
-    puzzleBank = j.puzzles.map(([id, fen, moves, rating, theme]: any[]) => {
-      const g = new Chess(fen); const uci = moves.split(' ');
-      const rival = g.move({ from: uci[0].slice(0,2), to: uci[0].slice(2,4), promotion: uci[0][4] || 'q' });
-      const solution: string[] = [];
-      for (const u of uci.slice(1)) solution.push(g.move({ from: u.slice(0,2), to: u.slice(2,4), promotion: u[4] || 'q' }).san);
-      const g2 = new Chess(fen); g2.move(rival.san);
-      return { id, title: theme, rating, theme, fen: g2.fen(), solution,
-        idea: `Tema: ${theme}. Solución única de la base abierta de Lichess.` };
-    });
-  } catch { puzzleBank = D.puzzles; }
-  puzzleBankLoading = false;
-  return puzzleBank!;
+let puzzleBank: any[] | null = null; let puzzleBankPromise: Promise<any[]> | null = null;
+/* El banco se guarda en crudo (tuplas ligeras): convertir los 10.000
+   puzzles con chess.js al entrar colgaba la app varios segundos. Solo se
+   convierte el puzzle que se abre, una vez, y queda cacheado en el objeto. */
+function loadPuzzleBank(): Promise<any[]> {
+  if (puzzleBank) return Promise.resolve(puzzleBank);
+  if (puzzleBankPromise) return puzzleBankPromise;
+  puzzleBankPromise = (async () => {
+    try {
+      const r = await fetch('./puzzles.json');
+      if (!r.ok) throw new Error(String(r.status));
+      const j = await r.json();
+      puzzleBank = j.puzzles.map(([id, fen, moves, rating, theme]: any[]) =>
+        ({ id, title: theme, rating, theme, rawFen: fen, rawMoves: moves }));
+    } catch { puzzleBank = D.puzzles; }
+    return puzzleBank!;
+  })();
+  return puzzleBankPromise;
+}
+function hydratePuzzle(p: any) {
+  if (!p || p.solution) return p;
+  const g = new Chess(p.rawFen); const uci = p.rawMoves.split(' ');
+  const rival = g.move({ from: uci[0].slice(0,2), to: uci[0].slice(2,4), promotion: uci[0][4] || 'q' });
+  const solution: string[] = [];
+  for (const u of uci.slice(1)) solution.push(g.move({ from: u.slice(0,2), to: u.slice(2,4), promotion: u[4] || 'q' }).san);
+  const g2 = new Chess(p.rawFen); g2.move(rival.san);
+  p.fen = g2.fen(); p.solution = solution;
+  p.idea = `Tema: ${p.theme}. Solución única de la base abierta de Lichess.`;
+  return p;
 }
 function puzzlePool() { return puzzleBank ?? D.puzzles; }
 function viewPuzzles() {
-  const pool = puzzlePool();
-  const themes = ['all', ...new Set(pool.map((p: any) => p.theme))];
   const failed = Object.values(progress.srs).filter((r:any)=>r.key.startsWith('puzzle:') && r.lapses>0).length;
+  const chips = (pool: any[]) => ['all', ...new Set(pool.map((p: any) => p.theme))]
+    .map(t => `<button class="chip ${puzzleTheme === t ? 'on' : ''}" data-action="ptheme" data-v="${t}">${t === 'all' ? 'Todos' : t}</button>`).join('');
   render(`${header('Puzzles', `Tu rating: ${progress.stats.puzzleRating} · resueltos ${progress.stats.puzzlesSolved}/${progress.stats.puzzlesTried}`)}
   <div class="row"><button class="btn primary" data-action="puzzle-random">🎲 Puzzle aleatorio</button>
   ${failed?`<button class="btn" data-action="puzzle-failed">↻ Repetir fallados (${failed})</button>`:''}</div>
-  <p class="small">${puzzleBank ? `${pool.length.toLocaleString('es')} puzzles de Lichess (CC0), 1-3 jugadas, solución única.` : 'Cargando banco de puzzles…'}</p>
-  <div class="row chips chips-scroll">${themes.map(t => `<button class="chip ${puzzleTheme === t ? 'on' : ''}" data-action="ptheme" data-v="${t}">${t === 'all' ? 'Todos' : t}</button>`).join('')}</div>`);
-  if (!puzzleBank) loadPuzzleBank().then(()=>{ if (tab==='puzzles' && view.name==='tab') viewPuzzles(); });
+  <p class="small" id="puzzle-count">${puzzleBank ? `${puzzleBank.length.toLocaleString('es')} puzzles de Lichess (CC0), 1-3 jugadas, solución única.` : 'Cargando banco de puzzles…'}</p>
+  <div class="row chips chips-scroll" id="puzzle-themes">${chips(puzzlePool())}</div>`);
+  if (!puzzleBank) loadPuzzleBank().then(pool => {
+    // Se rellena en el sitio, sin repintar la pantalla ni mover el scroll.
+    const c = document.getElementById('puzzle-count');
+    const th = document.getElementById('puzzle-themes');
+    if (c) c.textContent = `${pool.length.toLocaleString('es')} puzzles de Lichess (CC0), 1-3 jugadas, solución única.`;
+    if (th) th.innerHTML = chips(pool);
+  });
 }
 async function startRandomPuzzle(failedOnly=false) {
   const pool = await loadPuzzleBank();
@@ -1400,7 +1421,7 @@ async function startRandomPuzzle(failedOnly=false) {
   if (p) startPuzzle(p.id);
 }
 function startPuzzle(id: string) {
-  const p = puzzlePool().find((x: any) => x.id === id) ?? D.puzzles.find((x:any)=>x.id===id);
+  const p = hydratePuzzle(puzzlePool().find((x: any) => x.id === id) ?? D.puzzles.find((x:any)=>x.id===id));
   if (!p) { loadPuzzleBank().then(()=>startPuzzle(id)); return; }
   P = { p, game: new Chess(p.fen), step: 0, selected: null, feedback: '', arrow: null, tried: false, last: null };
   view = { name: 'puzzle' }; renderPuzzle();
@@ -1411,10 +1432,12 @@ function renderPuzzle() {
   const targets = P.selected ? P.game.moves({ square: P.selected as never, verbose: true }).map((m: any) => m.to) : [];
   render(`${header('Puzzle', `${P.p.title} · ${P.p.rating} · ${P.p.theme}`)}
   <button class="btn ghost" data-action="tab" data-tab="puzzles">← Puzzles</button>
-  <div class="boardwrap" id="board">${boardHTML(P.game.fen(), { orientation: P.p.fen.includes(' w ') ? 'w' : 'b', selected: P.selected, targets, arrow: P.arrow, lastMove: P.last, interactive: !P.feedback && P.step < P.p.solution.length })}</div>
+  <div class="boardwrap lesson-board" id="board">${boardHTML(P.game.fen(), { orientation: P.p.fen.includes(' w ') ? 'w' : 'b', selected: P.selected, targets, arrow: P.arrow, lastMove: P.last, interactive: !P.feedback && P.step < P.p.solution.length })}</div>
   <p class="turn">${P.feedback ? '' : `Juegan ${color === 'w' ? 'blancas' : 'negras'}: encuentra la mejor jugada`}</p>
-  <div class="feedback-slot">${P.feedback ? `<div class="feedback">${P.feedback}<div class="row"><button class="btn primary" data-action="puzzle-random">🎲 Siguiente puzzle</button><button class="btn" data-action="analysis-current" data-fen="${P.game.fen()}">🔎 Analizar posición</button></div></div>`
-    : `<div class="row"><button class="btn" data-action="puzzle-hint">💡 Pista</button><button class="btn" data-action="puzzle-solution">Ver solución</button></div>`}</div>`);
+  <div class="phrasezone">${P.feedback ? `<div class="feedback">${P.feedback}</div>` : ''}</div>
+  <div class="actionbar">${P.feedback
+    ? `<button class="btn primary" data-action="puzzle-random">🎲 Siguiente puzzle</button><button class="btn" data-action="analysis-current" data-fen="${P.game.fen()}">🔎 Analizar posición</button>`
+    : `<button class="btn" data-action="puzzle-hint">💡 Pista</button><button class="btn" data-action="puzzle-solution">Ver solución</button>`}</div>`, 'keep', true);
   if (!P.feedback) persistResume(); else clearResume();
 }
 function puzzleMove(from: string, to: string) {
@@ -1761,7 +1784,7 @@ function viewMas(section = '') {
   } else {
     render(`${header('Acerca de', '')}${back}
     <div class="card small">
-      <p><b>Chess Cross</b> v1.6 · PWA instalable y offline.</p>
+      <p><b>Chess Cross</b> v1.7 · PWA instalable y offline.</p>
       <p>Motor: ${ENGINE_INFO}. Stockfish es software libre GPL-3.0; el texto de la licencia va en <span class="mono">engine/GPL-3.0.txt</span> y el código fuente está en github.com/nmrugg/stockfish.js y github.com/official-stockfish/Stockfish.</p>
       <p>Reglas: chess.js (BSD-2-Clause). Piezas: conjunto cburnett de Colin M.L. Burnett (SVG de Lichess), usado bajo licencia BSD. Tablero, cursos y explicaciones: propios. Sin marca ni contenidos de Lotus Chess.</p>
     </div>`);
@@ -2002,3 +2025,8 @@ function handleSquare(sq: string) {
 }
 
 viewHoy();
+// Precarga del banco de puzzles en reposo: al entrar en Puzzles ya está
+// en memoria y la pantalla abre al instante.
+const idle = (window as any).requestIdleCallback as ((cb: () => void, o?: any) => void) | undefined;
+if (idle) idle(() => { loadPuzzleBank(); }, { timeout: 4000 });
+else setTimeout(() => { loadPuzzleBank(); }, 1500);
