@@ -188,11 +188,35 @@ check('Puzzle: solución y tablero se queda', doc.body.textContent.includes('Sol
 click(doc.querySelector('[data-tab="finales"]'));
 check('6 finales listados', doc.querySelectorAll('.card.opening').length === 6);
 click(doc.querySelector('[data-tab="mas"]'));
-check('Más: stats, importación Lichess real y exportar',
-  doc.body.textContent.includes('Posiciones donde más fallas') &&
+check('Más: índice por pantallas, sin batiburrillo',
+  ['estadisticas','fallos','repertorio','lichess','datos','acerca']
+    .every(x => !!doc.querySelector(`[data-action="mas-open"][data-section="${x}"]`)) &&
+  !doc.querySelector('[data-action="lichess-import"]') &&
+  !doc.body.textContent.includes('Exportar progreso'));
+click(doc.querySelector('[data-action="mas-open"][data-section="fallos"]'));
+check('Más › Donde más fallas en su pantalla, con volver',
+  doc.body.textContent.includes('Donde más fallas') && !!doc.querySelector('[data-action="mas-back"]') &&
+  !doc.querySelector('[data-action="lichess-import"]'));
+click(doc.querySelector('[data-action="mas-back"]'));
+click(doc.querySelector('[data-action="mas-open"][data-section="repertorio"]'));
+check('Más › Tu repertorio en su pantalla', doc.body.textContent.includes('A pulir') &&
+  doc.body.textContent.includes('Virtual_Chess4'));
+click(doc.querySelector('[data-action="mas-back"]'));
+click(doc.querySelector('[data-action="mas-open"][data-section="datos"]'));
+check('Más › Tus datos: exportar/importar', doc.body.textContent.includes('Exportar progreso') &&
+  !!doc.querySelector('#import-file'));
+click(doc.querySelector('[data-action="mas-back"]'));
+click(doc.querySelector('[data-action="mas-open"][data-section="acerca"]'));
+check('Más › Acerca de con versión', doc.body.textContent.includes('v1.6'));
+click(doc.querySelector('[data-action="mas-back"]'));
+click(doc.querySelector('[data-action="mas-open"][data-section="estadisticas"]'));
+check('Más › Estadísticas en su pantalla', doc.body.textContent.includes('precisión cursos') &&
+  doc.body.textContent.includes('rating puzzles'));
+click(doc.querySelector('[data-action="mas-back"]'));
+click(doc.querySelector('[data-action="mas-open"][data-section="lichess"]'));
+check('Más › Lichess: importación real en su pantalla',
   doc.body.textContent.includes('Importar todas y analizar') &&
-  !!doc.querySelector('[data-action="lichess-import"]') &&
-  doc.body.textContent.includes('Exportar progreso'));
+  !!doc.querySelector('[data-action="lichess-import"]'));
 
 check('Lichess incluye bullet por defecto, con selector de ritmos',
   !!doc.querySelector('[data-action="lichess-speed"][data-v="bullet"].on') &&
@@ -399,5 +423,15 @@ check('Libre: tablero directo, sin pantalla intermedia, apertura y color visible
   check('Cancelar salida vuelve al modo', doc.body.textContent.includes('Juégala:'));
 }
 
+{
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  const v16 = css.slice(css.indexOf('v1.6'));
+  check('Textos: sin scroll interno ni recorte de título/frase (v1.6)',
+    v16.includes('.phrasezone{height:auto') && v16.includes('overflow:visible') &&
+    v16.includes('.lesson-title{height:auto') && !v16.includes('overflow-y:auto'));
+  check('Textos: tablero dimensionado por alto (libro/investigar/quiz)',
+    v16.includes('.book-lesson .boardwrap.lesson-board') &&
+    v16.includes('.quiz-ask .boardwrap.lesson-board') && v16.includes('100dvh'));
+}
 console.log(fails ? `${fails} fallos` : '✓ Smoke test completo OK');
 process.exit(fails ? 1 : 0);

@@ -55,7 +55,7 @@ function header(title: string, sub = '') {
 function nav() {
   const items = [['hoy', '☀', 'Hoy'], ['aperturas', '♟', 'Aperturas'], ['puzzles', '🧩', 'Puzzles'], ['finales', '♜', 'Finales'], ['mas', '📊', 'Más']];
   return `<nav class="bottom">${items.map(([id, icon, label]) =>
-    `<button class="${tab === id && view.name === 'tab' ? 'active' : ''}" data-action="tab" data-tab="${id}"><span>${icon}</span>${label}</button>`).join('')}</nav>`;
+    `<button class="${tab === id && (view.name === 'tab' || view.name === 'mas') ? 'active' : ''}" data-action="tab" data-tab="${id}"><span>${icon}</span>${label}</button>`).join('')}</nav>`;
 }
 const scrollByKey: Record<string, number> = {};
 function viewKey() { return tab + ':' + view.name; }
@@ -659,7 +659,7 @@ function renderBook() {
   const label = ply < 0 ? B.line.title : `${Math.floor(ply / 2) + 1}${ply % 2 ? '…' : '.'} ${B.line.moves[ply]}`;
   const text = ply < 0 ? B.line.goal : bookText(B.line.id, ply);
   const last = ply >= total - 1;
-  render(`<div class="lesson">
+  render(`<div class="lesson book-lesson">
   <div class="lesson-top"><button class="iconbtn" data-action="exit-ask" aria-label="Salir">✕</button>
   <div class="lesson-title">${esc(B.course.name)} · ${esc(B.line.title)}</div>
   <span class="small">${Math.max(0, ply + 1)}/${total}</span></div>
@@ -1238,7 +1238,7 @@ function renderNameQuiz() {
     `<button class="btn quiz-option ${Q.chosen >= 0 && o === correct ? 'right' : ''} ${Q.chosen === i && o !== correct ? 'wrong' : ''}"
       data-action="namequiz-answer" data-i="${i}" ${Q.chosen >= 0 ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>` : '';
   const done = Q.phase === 'done' || (Q.phase === 'quiz' && Q.chosen >= 0);
-  render(`<div class="lesson">
+  render(`<div class="lesson quiz-lesson${Q.phase === 'quiz' ? ' quiz-ask' : ''}">
   <div class="lesson-top">
     <button class="iconbtn" data-action="exit-ask" aria-label="Salir">✕</button>
     <div class="lesson-title">${esc(title)}</div>
@@ -1294,7 +1294,7 @@ function startExplore(fen?: string, color?: string, title?: string) {
 function renderExplore() {
   if (!Z) return;
   const targets = Z.selected ? Z.game.moves({ square: Z.selected as never, verbose: true }).map((m: any) => m.to) : [];
-  render(`<div class="lesson">
+  render(`<div class="lesson explore-lesson">
   <div class="lesson-top"><button class="iconbtn" data-action="explore-back" aria-label="Volver">←</button>
   <div class="lesson-title">🔍 ${esc(Z.title)}</div><span class="small">${Z.game.turn() === 'w' ? 'Blancas' : 'Negras'}</span></div>
   <div class="boardwrap lesson-board" id="board">${boardHTML(Z.game.fen(), { orientation: Z.color, selected: Z.selected, targets, lastMove: Z.last, arrow: Z.arrow, interactive: !Z.busy })}</div>
@@ -1384,7 +1384,7 @@ function viewPuzzles() {
   <div class="row"><button class="btn primary" data-action="puzzle-random">🎲 Puzzle aleatorio</button>
   ${failed?`<button class="btn" data-action="puzzle-failed">↻ Repetir fallados (${failed})</button>`:''}</div>
   <p class="small">${puzzleBank ? `${pool.length.toLocaleString('es')} puzzles de Lichess (CC0), 1-3 jugadas, solución única.` : 'Cargando banco de puzzles…'}</p>
-  <div class="row chips">${themes.map(t => `<button class="chip ${puzzleTheme === t ? 'on' : ''}" data-action="ptheme" data-v="${t}">${t === 'all' ? 'Todos' : t}</button>`).join('')}</div>`);
+  <div class="row chips chips-scroll">${themes.map(t => `<button class="chip ${puzzleTheme === t ? 'on' : ''}" data-action="ptheme" data-v="${t}">${t === 'all' ? 'Todos' : t}</button>`).join('')}</div>`);
   if (!puzzleBank) loadPuzzleBank().then(()=>{ if (tab==='puzzles' && view.name==='tab') viewPuzzles(); });
 }
 async function startRandomPuzzle(failedOnly=false) {
@@ -1649,9 +1649,9 @@ function lichessHTML() {
     const fresh = D.catalog.filter((c: any) => ![...playedNames].some(n => c.name.toLowerCase().split(' ').some((w: string) => w.length > 4 && n.includes(w))));
     const freshW = fresh.filter((c: any) => c.color === 'w').slice(0, 4);
     const freshB = fresh.filter((c: any) => c.color === 'b').slice(0, 4);
-    const table = (rows: any[]) => `<table class="stats"><tr><th>Apertura</th><th class="num">Partidas</th><th class="num">+ = −</th><th class="num">Puntos</th></tr>
+    const table = (rows: any[]) => `<div class="tablewrap"><table class="stats"><tr><th>Apertura</th><th class="num">Partidas</th><th class="num">+ = −</th><th class="num">Puntos</th></tr>
       ${rows.map(o => { const c = catalogMatch(o.name, o.color); return `<tr><td>${o.color === 'w' ? '⚪' : '⚫'} ${esc(o.name)} <span class="small">${esc(o.eco)}</span>${c?.course ? ` <button class="chip" data-action="course" data-id="${c.course}">Entrenar</button>` : ''}</td>
-      <td class="num">${o.games}${o.pctOfColor !== undefined ? ` <span class="small">(${o.pctOfColor}%)</span>` : ''}${o.bySpeed ? `<br><span class="small">${LICHESS_SPEEDS.filter(sp => o.bySpeed[sp]).map(sp => `${SPEED_LABEL[sp]} ${o.bySpeed[sp].games}`).join(' · ')}</span>` : ''}</td><td class="num">${o.wins} ${o.draws} ${o.losses}</td><td class="num"><b>${o.scorePct}%</b></td></tr>`; }).join('')}</table>`;
+      <td class="num">${o.games}${o.pctOfColor !== undefined ? ` <span class="small">(${o.pctOfColor}%)</span>` : ''}${o.bySpeed ? `<br><span class="small">${LICHESS_SPEEDS.filter(sp => o.bySpeed[sp]).map(sp => `${SPEED_LABEL[sp]} ${o.bySpeed[sp].games}`).join(' · ')}</span>` : ''}</td><td class="num">${o.wins} ${o.draws} ${o.losses}</td><td class="num"><b>${o.scorePct}%</b></td></tr>`; }).join('')}</table></div>`;
     const best = [...a.openings].filter(o => o.games >= 5).sort((x, y) => y.scorePct - x.scorePct)[0];
     const worstO = a.improve[0];
     results = `
@@ -1694,54 +1694,78 @@ function lichessHTML() {
 
 function repertoireHTML() {
   const r = repertoire as any;
-  const row = (x:any) => `<div class="row between"><span>${x.color==='w'?'⚪':'⚫'} ${esc(x.label)} <span class="small">${x.games} partidas${x.scorePct!=null?` · ${x.scorePct}%`:''}</span></span>
+  const row = (x:any) => `<div class="row between rep-row"><span>${x.color==='w'?'⚪':'⚫'} ${esc(x.label)} <span class="small">${x.games} partidas${x.scorePct!=null?` · ${x.scorePct}%`:''}</span></span>
     <button class="btn" data-action="course" data-id="${x.courseId}">Entrenar</button></div>`;
-  return `<h3 class="sec">🎯 Tu repertorio (Lichess ${esc(r.user)} · ${r.games} partidas)</h3>
+  return `<p class="small center">Lichess ${esc(r.user)} · ${r.games} partidas analizadas</p>
   <div class="card"><p class="small"><b>A pulir</b> — donde más pierdes:</p>${r.improve.map(row).join('')}
   <p class="small"><b>Te va bien</b> — mantener:</p>${r.keep.map(row).join('')}
   <p class="small"><b>Nuevas</b> — apenas las juegas:</p>${r.new.map(row).join('')}</div>`;
 }
 
-/* ---------- MÁS / STATS / LICHESS ---------- */
-function viewMas() {
+/* ---------- MÁS: índice + una pantalla por zona ---------- */
+let masSection = '';
+function viewMas(section = '') {
+  masSection = section;
+  view = { name: section ? 'mas' : 'tab' }; tab = 'mas';
   const s = progress.stats;
   const acc = s.correct + s.wrong ? Math.round(100 * s.correct / (s.correct + s.wrong)) : null;
   const worst = Object.values(progress.srs).sort((a: any, b: any) => b.lapses - a.lapses).slice(0, 8);
-  render(`${header('Más', 'Estadísticas, datos y Lichess')}
-  <section class="grid2">
-    <div class="card stat"><b>${streak()}</b><span>racha (días)</span></div>
-    <div class="card stat"><b>${acc === null ? '—' : acc + '%'}</b><span>precisión cursos</span></div>
-    <div class="card stat"><b>${s.linesDone.length}</b><span>líneas completadas</span></div>
-    <div class="card stat"><b>${s.puzzleRating}</b><span>rating puzzles</span></div>
-  </section>
-  <h3 class="sec">Posiciones donde más fallas</h3>
-  ${worst.length ? `<div class="list">${worst.map((r: any) => `<div class="card"><b>${esc(r.label)}</b><span class="small"> · fallada ${r.lapses} vez/veces · jugada correcta ${esc(r.expected)}${r.lastError ? ` · tu error típico ${esc(r.lastError)}` : ''}</span></div>`).join('')}</div>`
-    : '<p class="small">Aún no hay errores registrados. Entrena una línea y aparecerán aquí.</p>'}
-  ${repertoireHTML()}
-  <h3 class="sec">Tus partidas de Lichess (opcional)</h3>
-  ${lichessHTML()}
-  <h3 class="sec">Tus datos</h3>
-  <div class="card">
-    <p class="small">El progreso vive solo en este dispositivo. Exporta una copia para cambiar de móvil o por seguridad.</p>
-    <div class="row">
-      <button class="btn" data-action="export">⬇ Exportar progreso</button>
-      <label class="btn file">⬆ Importar<input type="file" id="import-file" accept="application/json" hidden></label>
-    </div>
-    <p class="small" id="data-msg"></p>
-  </div>
-  <h3 class="sec">Acerca de</h3>
-  <div class="card small">
-    <p><b>Chess Cross</b> v1.4 · PWA instalable y offline.</p>
-    <p>Motor: ${ENGINE_INFO}. Stockfish es software libre GPL-3.0; el texto de la licencia va en <span class="mono">engine/GPL-3.0.txt</span> y el código fuente está en github.com/nmrugg/stockfish.js y github.com/official-stockfish/Stockfish.</p>
-    <p>Reglas: chess.js (BSD-2-Clause). Piezas: conjunto cburnett de Colin M.L. Burnett (SVG de Lichess), usado bajo licencia BSD. Tablero, cursos y explicaciones: propios. Sin marca ni contenidos de Lotus Chess.</p>
-  </div>`);
-  const file = document.getElementById('import-file') as HTMLInputElement;
-  file.addEventListener('change', async () => {
-    const f = file.files?.[0]; if (!f) return;
-    const ok = importProgress(await f.text());
-    (document.getElementById('data-msg')!).textContent = ok ? '✅ Progreso importado.' : '❌ Archivo no válido.';
-    if (ok) setTimeout(viewMas, 800);
-  });
+  const back = `<button class="btn ghost" data-action="mas-back">← Más</button>`;
+  if (!section) {
+    const entries: [string, string, string][] = [
+      ['estadisticas', '📊 Estadísticas', `Racha ${streak()} · ${s.linesDone.length} líneas · rating puzzles ${s.puzzleRating}`],
+      ['fallos', '🎯 Donde más fallas', worst.length ? `${worst.length} posiciones con más errores` : 'Aún sin errores registrados'],
+      ['repertorio', '♟ Tu repertorio', 'A pulir, mantener y nuevas, desde tus partidas'],
+      ['lichess', '⬇ Lichess', progress.lichessUser ? `Usuario ${esc(progress.lichessUser)} · importar y analizar` : 'Importar tus partidas y analizarlas'],
+      ['datos', '💾 Tus datos', 'Exportar o importar tu progreso'],
+      ['acerca', 'ℹ️ Acerca de', 'Versión, motor y licencias'],
+    ];
+    render(`${header('Más', 'Estadísticas, datos y Lichess')}
+    <div class="list">${entries.map(([id, label, sub]) =>
+      `<button class="card link menu-entry" data-action="mas-open" data-section="${id}"><span class="menu-label">${label}</span><span>${sub}</span><span class="menu-arrow">›</span></button>`).join('')}</div>`);
+    return;
+  }
+  if (section === 'estadisticas') {
+    render(`${header('Estadísticas', '')}${back}
+    <section class="grid2">
+      <div class="card stat"><b>${streak()}</b><span>racha (días)</span></div>
+      <div class="card stat"><b>${acc === null ? '—' : acc + '%'}</b><span>precisión cursos</span></div>
+      <div class="card stat"><b>${s.linesDone.length}</b><span>líneas completadas</span></div>
+      <div class="card stat"><b>${s.puzzleRating}</b><span>rating puzzles</span></div>
+    </section>`);
+  } else if (section === 'fallos') {
+    render(`${header('Donde más fallas', 'Posiciones con más errores')}${back}
+    ${worst.length ? `<div class="list">${worst.map((r: any) => `<div class="card"><b>${esc(r.label)}</b><span class="small"> · fallada ${r.lapses} vez/veces · jugada correcta ${esc(r.expected)}${r.lastError ? ` · tu error típico ${esc(r.lastError)}` : ''}</span></div>`).join('')}</div>`
+      : '<p class="small">Aún no hay errores registrados. Entrena una línea y aparecerán aquí.</p>'}`);
+  } else if (section === 'repertorio') {
+    render(`${header('Tu repertorio', '')}${back}${repertoireHTML()}`);
+  } else if (section === 'lichess') {
+    render(`${header('Lichess', 'Tus partidas (opcional)')}${back}${lichessHTML()}`);
+  } else if (section === 'datos') {
+    render(`${header('Tus datos', '')}${back}
+    <div class="card">
+      <p class="small">El progreso vive solo en este dispositivo. Exporta una copia para cambiar de móvil o por seguridad.</p>
+      <div class="row">
+        <button class="btn" data-action="export">⬇ Exportar progreso</button>
+        <label class="btn file">⬆ Importar<input type="file" id="import-file" accept="application/json" hidden></label>
+      </div>
+      <p class="small" id="data-msg"></p>
+    </div>`);
+    const file = document.getElementById('import-file') as HTMLInputElement;
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0]; if (!f) return;
+      const ok = importProgress(await f.text());
+      (document.getElementById('data-msg')!).textContent = ok ? '✅ Progreso importado.' : '❌ Archivo no válido.';
+      if (ok) setTimeout(() => viewMas('datos'), 800);
+    });
+  } else {
+    render(`${header('Acerca de', '')}${back}
+    <div class="card small">
+      <p><b>Chess Cross</b> v1.6 · PWA instalable y offline.</p>
+      <p>Motor: ${ENGINE_INFO}. Stockfish es software libre GPL-3.0; el texto de la licencia va en <span class="mono">engine/GPL-3.0.txt</span> y el código fuente está en github.com/nmrugg/stockfish.js y github.com/official-stockfish/Stockfish.</p>
+      <p>Reglas: chess.js (BSD-2-Clause). Piezas: conjunto cburnett de Colin M.L. Burnett (SVG de Lichess), usado bajo licencia BSD. Tablero, cursos y explicaciones: propios. Sin marca ni contenidos de Lotus Chess.</p>
+    </div>`);
+  }
 }
 
 /* ---------- SESIÓN GUIADA ---------- */
@@ -1797,6 +1821,8 @@ app.addEventListener('click', async (e) => {
       T.arrow = { from: exp.from, to: exp.to };
     }
     renderTrain(); }
+  else if (a === 'mas-open') viewMas(el.dataset.section!);
+  else if (a === 'mas-back') viewMas();
   else if (a === 'resume') doResume();
   else if (a === 'mastery') { masteryOpen = masteryOpen === el.dataset.key ? '' : el.dataset.key!;
     if (view.name === 'course') viewCourse(view.id); }
@@ -1882,12 +1908,12 @@ app.addEventListener('click', async (e) => {
     progress.settings.lichessSpeeds = cur.includes(sp)
       ? (cur.length > 1 ? cur.filter(x => x !== sp) : cur)
       : LICHESS_SPEEDS.filter(x => cur.includes(x) || x === sp);
-    save(); viewMas();
+    save(); viewMas('lichess');
   }
   else if (a === 'lichess-import') {
     const user = (document.getElementById('lichess-user') as HTMLInputElement).value.trim();
     progress.lichessUser = user; save();
-    lichessBusy = true; lichessPct = 2; lichessMsg = 'Conectando con Lichess…'; viewMas();
+    lichessBusy = true; lichessPct = 2; lichessMsg = 'Conectando con Lichess…'; viewMas('lichess');
     lichessAbort = new AbortController();
     try {
       const speeds = LICHESS_SPEEDS.filter(sp => (progress.settings.lichessSpeeds ?? LICHESS_SPEEDS).includes(sp));
@@ -1898,7 +1924,7 @@ app.addEventListener('click', async (e) => {
         const bar = document.querySelector('.progressbar i') as HTMLElement | null; if (bar) bar.style.width = lichessPct + '%';
       }, lichessAbort.signal, speeds);
       const chosen = r.games.filter(g => speeds.includes(g.speed as LichessSpeed));
-      lichessMsg = `Analizando ${chosen.length} partidas en tu dispositivo…`; viewMas();
+      lichessMsg = `Analizando ${chosen.length} partidas en tu dispositivo…`; viewMas('lichess');
       const analysis = analyzeGames(user, chosen, D.courses);
       saveAnalysis(analysis); markToday();
       const mb = (r.bytesApprox / 1048576).toFixed(1);
@@ -1908,19 +1934,19 @@ app.addEventListener('click', async (e) => {
         ? 'Importación cancelada. Lo descargado queda guardado y se reanuda donde iba.'
         : '❌ ' + (err?.message ?? 'No se pudo importar. Revisa tu conexión y el usuario.');
     }
-    lichessBusy = false; lichessPct = 0; lichessAbort = null; viewMas();
+    lichessBusy = false; lichessPct = 0; lichessAbort = null; viewMas('lichess');
   }
   else if (a === 'lichess-cancel') { lichessAbort?.abort(); }
-  else if (a === 'lichess-clear') { void clearAllAsync(); engineSampleMsg = ''; lichessMsg = 'Datos importados borrados de este dispositivo.'; viewMas(); }
+  else if (a === 'lichess-clear') { void clearAllAsync(); engineSampleMsg = ''; lichessMsg = 'Datos importados borrados de este dispositivo.'; viewMas('lichess'); }
   else if (a === 'lichess-engine') {
-    const a2 = loadAnalysis(); if (!a2 || !a2.games.length) { engineSampleMsg = 'Primero importa tus partidas.'; viewMas(); return; }
+    const a2 = loadAnalysis(); if (!a2 || !a2.games.length) { engineSampleMsg = 'Primero importa tus partidas.'; viewMas('lichess'); return; }
     engineSampleCancel = false;
     const positions = openingPositions(a2.games, 8);
     const findings: string[] = [];
     for (let i = 0; i < positions.length; i++) {
       if (engineSampleCancel) break;
       engineSampleMsg = `Stockfish revisando posición ${i + 1} de ${positions.length}… <button class="chip" data-action="lichess-engine-cancel">Cancelar</button>`;
-      viewMas();
+      viewMas('lichess');
       try {
         const before = await engine.analyze(positions[i].fen, 30000, 16);
         const g = new Chess(positions[i].fen);
@@ -1934,7 +1960,7 @@ app.addEventListener('click', async (e) => {
       } catch { findings.push('<p>No se pudo analizar una posición.</p>'); }
     }
     engineSampleMsg = `<p><b>Muestra de apertura revisada con Stockfish</b> (posición hacia la jugada 7 de tus partidas recientes):</p>` + findings.join('');
-    viewMas();
+    viewMas('lichess');
   }
   else if (a === 'lichess-engine-cancel') { engineSampleCancel = true; }
   else if (a === 'export') {

@@ -368,3 +368,97 @@ img{max-width:100%}
 .quiz-option.right{background:#e7f4dd;border-color:var(--green);color:#2f5d2a}
 .quiz-option.wrong{background:#fde8e8;border-color:#d64541;color:#8c2724}
 .quiz-option:disabled{opacity:1}
+
+/* v1.6: revisión de textos y estética (sin funciones nuevas).
+   Textos enteros y legibles, sin scroll interno ni recortes; el tablero
+   se dimensiona según el alto disponible para que frase y botones quepan. */
+:root{--gap:12px;--radius:18px}
+body{line-height:1.45}
+main{max-width:560px}
+h1{line-height:1.2;overflow-wrap:anywhere}
+h3.sec{margin:20px 0 8px;font-size:1.05rem}
+.top{align-items:flex-start}
+.top>div:nth-child(2){flex:1;min-width:0}
+.top p{overflow-wrap:anywhere}
+.streak{flex:none;margin-top:4px}
+.hero h2{margin-top:0}
+.hero p{line-height:1.5}
+.row{gap:10px}
+.row>.btn{flex:1 1 150px;text-align:center;line-height:1.3}
+.row>.chip{flex:none}
+.row.center>.btn{flex:1 1 150px}
+.btn{overflow-wrap:anywhere}
+.card.link{position:relative;line-height:1.4}
+.menu-entry{padding-right:44px}
+.menu-label{display:block;font-size:1.05rem}
+.menu-arrow{position:absolute;right:16px;top:50%;transform:translateY(-50%);
+  font-size:1.6rem;color:var(--muted);margin:0}
+.grid2{margin:12px 0}
+.card.stat{padding:16px 10px}
+.card.stat span{display:block;line-height:1.35}
+.bigcard h4{line-height:1.3;min-height:2.6em}
+.card.opening h4{line-height:1.3;margin:0 0 4px}
+.meta,.small{overflow-wrap:anywhere}
+.rep-row{align-items:center;flex-wrap:nowrap}
+.rep-row>span{flex:1;min-width:0;line-height:1.4}
+.rep-row>.btn{flex:none}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:4px -4px}
+table.stats{min-width:340px}
+table.stats th,table.stats td{vertical-align:top;line-height:1.4}
+table.stats td .chip{padding:4px 10px;font-size:.8rem;margin-top:4px}
+.chips-scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch}
+.chips-scroll::-webkit-scrollbar{display:none}
+.chips-scroll .chip{flex:none;white-space:nowrap}
+.pvline span{min-width:0;overflow-wrap:anywhere}
+.mono{overflow-wrap:anywhere}
+details summary{line-height:1.4}
+
+/* Lección: cabecera que crece con el título (nunca recorta), frase entera
+   sin scroll interno y tablero dimensionado por alto de pantalla. */
+.lesson-top{height:auto;min-height:52px;overflow:visible;align-items:center}
+.lesson-title{height:auto;min-height:0;overflow:visible;font-size:1rem;line-height:1.3;
+  display:block;text-align:center;overflow-wrap:anywhere}
+.lesson-eval{height:34px;margin:8px 0 0;padding:4px 14px;font-size:.95rem}
+.lesson-sub{height:auto;margin:6px 0 0;line-height:1.35}
+.boardwrap.lesson-board{max-width:min(100%,520px,calc(100dvh - 360px));min-width:240px;margin:8px auto 2px}
+.counters-slot{height:auto;margin:8px 4px 0}
+.counters{padding:9px 8px}
+.counters b{font-size:1.3rem}
+.phrasezone{height:auto;min-height:3.4em;overflow:visible;padding:0 4px}
+.lesson-phrase{margin:10px 4px;line-height:1.5}
+.feedback,.deviation,.book{margin:10px 0}
+.feedback p,.deviation p{margin:.3em 0}
+.booktext{min-height:0}
+.book .booktext{min-height:0}
+.explore-note{margin:10px 4px;line-height:1.55}
+.actionbar{min-height:76px}
+.actionbar .btn{font-size:.95rem;padding:11px 10px;line-height:1.25}
+/* Libro e Investigar llevan texto largo: tablero algo menor, texto entero */
+.book-lesson .boardwrap.lesson-board,
+.explore-lesson .boardwrap.lesson-board{max-width:min(100%,440px,calc(100dvh - 470px));min-width:230px}
+/* Quiz de nombre: opciones visibles sin bajar */
+.quiz-lesson .counters{padding:7px 8px}
+.quiz-lesson .phrasezone{min-height:2.8em}
+.quiz-ask .boardwrap.lesson-board{max-width:min(100%,420px,calc(100dvh - 590px));min-width:220px}
+.quiz-options{gap:8px;margin-top:2px}
+.quiz-option{min-height:48px;padding:10px 14px;font-size:.98rem}
+@media (max-width:480px){
+  main{padding:14px 14px 104px}
+  main.immersive{padding:8px 10px 92px}
+  .hero{padding:18px}
+  .row>.btn{flex-basis:140px}
+  .boardwrap.lesson-board{max-width:min(100%,calc(100dvh - 350px))}
+  .book-lesson .boardwrap.lesson-board,
+  .explore-lesson .boardwrap.lesson-board{max-width:min(100%,calc(100dvh - 460px))}
+  .quiz-ask .boardwrap.lesson-board{max-width:min(100%,calc(100dvh - 580px))}
+  .counters span{font-size:.68rem}
+}
+@media (max-height:700px){
+  .boardwrap.lesson-board{max-width:min(100%,calc(100dvh - 340px));min-width:230px}
+  .book-lesson .boardwrap.lesson-board,
+  .explore-lesson .boardwrap.lesson-board{max-width:min(100%,calc(100dvh - 450px));min-width:220px}
+  .quiz-ask .boardwrap.lesson-board{max-width:min(100%,calc(100dvh - 570px));min-width:210px}
+  .phrasezone{min-height:3em}
+  .lesson-eval{height:30px;font-size:.9rem}
+}
