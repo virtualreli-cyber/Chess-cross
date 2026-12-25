@@ -486,3 +486,14 @@ details summary{line-height:1.4}
 p.small.center{margin:4px 0 8px}
 .quiz-lesson .phrasezone{min-height:0}
 @media (max-height:700px){.phrasezone{min-height:0}}
+
+/* v1.8: Investigar con el tablero a tamaño normal, como en lección
+   (antes calc(100dvh - 470px) lo dejaba pequeñito). Texto justo
+   debajo y barra de acción fija, igual que el resto. */
+.explore-lesson .boardwrap.lesson-board{max-width:min(100%,520px,calc(100dvh - 360px));min-width:240px}
+@media (max-width:480px){
+  .explore-lesson .boardwrap.lesson-board{max-width:min(100%,calc(100dvh - 350px))}
+}
+@media (max-height:700px){
+  .explore-lesson .boardwrap.lesson-board{max-width:min(100%,calc(100dvh - 340px));min-width:230px}
+}

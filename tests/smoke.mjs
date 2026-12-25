@@ -81,20 +81,30 @@ check('Atrás otra vez: posición inicial', doc.body.textContent.includes('Posic
 click(doc.querySelector('[data-action="train-forward"]'));
 click(doc.querySelector('[data-action="train-live"]'));
 check('Al punto actual: sigue la lección donde iba', !!doc.querySelector('[data-action="explore"]') && doc.querySelector('.sq.last-to')?.dataset.sq === 'e5');
-// Tramos de 4: aprender -> repetir acumulado, hasta la línea completa (15 jugadas)
+// Investigar: tablero a tamaño normal (no pequeñito), texto justo
+// debajo y barra de acción fija; volver a la línea sin perder el punto.
+click(doc.querySelector('[data-action="explore"]'));
+check('Investigar: tablero normal, nota bajo el tablero y botones fijos (v1.8)',
+  !!doc.querySelector('.explore-lesson #board .board:not(.mini)') &&
+  !!doc.querySelector('.actionbar [data-action="explore-undo"]') &&
+  (() => { const b=doc.querySelector('#board'), n=doc.querySelector('.explore-note');
+    return b && n && (b.compareDocumentPosition(n) & 4); })() &&
+  doc.body.textContent.includes('Mueve cualquier pieza'));
+click(doc.querySelector('.actionbar [data-action="explore-back"]'));
+check('Investigar: volver a la línea en el mismo punto', !!doc.querySelector('[data-action="explore"]') && doc.querySelector('.sq.last-to')?.dataset.sq === 'e5');
+// Tramos de 4: aprender -> repetir acumulado, hasta la línea completa (cortada en teoría)
 const playRange = async (from, to) => { for (let i = from; i < to; i++) await play(userMoves[i][0], userMoves[i][1]); };
 await playRange(1, 4);
 check('Tras el tramo, repetición sin flecha con su frase', !doc.querySelector('.arrows') && doc.body.textContent.includes('Juega la jugada que aprendiste'));
 await playRange(0, 4);
 check('Segundo tramo con flecha', !!doc.querySelector('.arrows'));
 await playRange(4, 8); await playRange(0, 8);
-await playRange(8, 12); await playRange(0, 12);
-await playRange(12, 15); await playRange(0, 15);
+await playRange(8, userMoves.length); await playRange(0, userMoves.length);
 check('Última vez con contadores POR HACER/ERROR/DUDA/CORRECTO',
   doc.body.textContent.includes('¡Última vez!') && doc.body.textContent.includes('POR HACER') &&
   doc.body.textContent.includes('ERROR') && doc.body.textContent.includes('DUDA') &&
   doc.body.textContent.includes('CORRECTO') && !!doc.querySelector('.counters'));
-await playRange(0, 15);
+await playRange(0, userMoves.length);
 check('¡Buen trabajo! con estrellas, contadores y ofrece practicar',
   doc.body.textContent.includes('¡Buen trabajo!') && !!doc.querySelector('.stars') &&
   !!doc.querySelector('.counters') && doc.body.textContent.includes('Practicarla ahora'));
@@ -105,6 +115,8 @@ check('Ceremonia de rango con Lo siguiente y estadísticas',
   doc.body.textContent.includes('Inicial') && doc.body.textContent.includes('Lo siguiente') &&
   doc.body.textContent.includes('NUEVAS') && doc.body.textContent.includes('PRECISIÓN'));
 check('Fin de lección conserva el tablero con la posición final', !!doc.querySelector('#board .board:not(.mini)') && doc.body.textContent.includes('Posición final') && !!doc.querySelector('[data-action="analysis-fen"]') && !!doc.querySelector('.sq.last-to'));
+check('Resumen con planes de blancas y negras (corte en teoría v1.8)',
+  doc.body.textContent.includes('Blancas:') && doc.body.textContent.includes('Negras:'));
 saved = JSON.parse(window.localStorage.getItem('chess-cross-progress-v1'));
 check('Estado línea = guiada', Object.values(saved.lineState ?? {}).some(s => s.stage === 'guiada'));
 
@@ -127,7 +139,7 @@ click(doc.querySelector('[data-square="f3"]'));
 await sleep(700);
 check('Tras repetir, la línea avanza', doc.querySelector('.sq.last-to')?.dataset.sq === 'c6');
 // Completar la práctica: al final, repaso de la jugada difícil
-await playRange(2, 15);
+await playRange(2, userMoves.length);
 check('Jugadas difíciles: Error anterior con contadores',
   doc.body.textContent.includes('Error anterior') && !!doc.querySelector('.counters') &&
   doc.body.textContent.includes('POR HACER'));

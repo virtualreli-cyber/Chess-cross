@@ -130,16 +130,36 @@ const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''
 
 // Extensión con Stockfish (nodos fijos, determinista) vía UCI.
 const eng = spawn(process.execPath, ['node_modules/stockfish/bin/stockfish-19-lite-single.js'], { stdio:['pipe','pipe','inherit'] });
-let ebuf='', ewaiter=null;
+let ebuf='', ewaiter=null, lastInfo='';
 eng.stdout.on('data', d=>{ ebuf+=d; const lines=ebuf.split('\n'); ebuf=lines.pop();
-  for(const l of lines) if(ewaiter && ewaiter.re.test(l)){ const w=ewaiter; ewaiter=null; w.resolve(l); } });
+  for(const l of lines){ if(l.startsWith('info depth') && l.includes(' score ')) lastInfo=l; if(ewaiter && ewaiter.re.test(l)){ const w=ewaiter; ewaiter=null; w.resolve(l); } } });
 const esend=s=>eng.stdin.write(s+'\n');
 const ewait=re=>new Promise(r=>ewaiter={re,resolve:r});
 esend('uci'); await ewait(/uciok/);
 esend('setoption name Threads value 1'); esend('setoption name Hash value 64');
-async function engineBest(fen){
-  esend('position fen '+fen); esend('go nodes 30000');
-  const l=await ewait(/^bestmove/); return l.split(' ')[1];
+async function engineEval(fen){ // cp desde blancas, nodos fijos
+  lastInfo=''; esend('position fen '+fen); esend('go nodes 60000');
+  const bm=await ewait(/^bestmove/);
+  const m=lastInfo.match(/score (cp|mate) (-?\d+)/);
+  let cp=m ? (m[1]==='mate' ? (+m[2]>0?10000:-10000) : +m[2]) : 0;
+  if(fen.split(' ')[1]==='b') cp=-cp;
+  return { cp, best: bm.split(' ')[1] };
+}
+async function engineBest(fen){ return (await engineEval(fen)).best; }
+// Regla de Israel (2026-12-25): la línea llega hasta la teoría sana y
+// no más allá; nunca se obliga a jugar un error. Corte antes de la
+// primera jugada del alumno con pérdida > 90 cp según Stockfish
+// (salvo gambitos teóricos tempranos, que se documentan a mano).
+async function auditCut(moves, color){
+  const g=new Chess(); const sign=color==='w'?1:-1;
+  for(let ply=0; ply<moves.length; ply++){
+    const isUser=(ply%2===0)===(color==='w');
+    const before=g.fen(); g.move(moves[ply]);
+    if(!isUser || ply<10) continue;
+    const b=await engineEval(before), a=await engineEval(g.fen());
+    if(sign*(b.cp-a.cp) > 90) return moves.slice(0,ply);
+  }
+  return moves;
 }
 
 const rows = await loadEco();
@@ -169,9 +189,12 @@ for(const [id,name,color,prefix,pop,idea] of FAMILIES){
       const mv=g.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||'q'});
       if(!mv) break; moves.push(mv.san);
     }
+    const audited=await auditCut(moves, color);
+    moves.length=0; moves.push(...audited);
+    const gg=new Chess(); for(const m of moves) gg.move(m);
     const userMoves=moves.filter((_,ply)=>(ply%2===0)===(color==='w')).length;
     totalPositions+=userMoves;
-    const ev=evaluate(g); const evUser=(color==='w'?ev:-ev)/100;
+    const ev=evaluate(gg); const evUser=(color==='w'?ev:-ev)/100;
     const adv = evUser>0.6?'Ventaja clara: piezas más activas y plan directo contra la debilidad rival.'
       : evUser>0.2?'Ligera ventaja: mejor estructura y piezas coordinadas; hay que apretar sin precipitarse.'
       : evUser>-0.2?'Posición equilibrada con plan claro: la ventaja está en saber qué ruptura buscar.'
@@ -179,7 +202,7 @@ for(const [id,name,color,prefix,pop,idea] of FAMILIES){
     lines.push({ id:`${id}-${i+1}`, title:c.variant==='Línea principal'?`${name}: línea principal`:`${name}: ${c.variant}`,
       kind: i===0?'curso':'variacion', goal:idea, moves, notes:{}, alternatives:{},
       eco:c.eco, popularity:pop-i*4, difficulty: Math.min(10, 2+Math.round((100-pop)/12)+i),
-      summary:{ advantage:adv, plan:idea+' A medio plazo: completar desarrollo, asegurar el rey y preparar la ruptura central o de flanco que abra líneas para tus piezas mejor colocadas.' } });
+      summary:{ advantage:adv, plan:(color==='w'?'Blancas: ':'Negras: ')+idea+' '+(color==='w'?'Negras: ':'Blancas: ')+'completar desarrollo, asegurar el rey y buscar la ruptura central o de flanco que abra líneas para sus piezas mejor colocadas; si cambian piezas sin contrajuego, el final manda.' } });
   }
   totalLines+=lines.length;
   courses.push({ id, name, color, popularity:pop, idea,

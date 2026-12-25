@@ -95,6 +95,19 @@ for (const [id,fen,moves,rating,theme] of bank.puzzles) {
   for (const u of uci) { try{ g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'}); }catch{ fail(`puzzle ${id} ilegal ${u}`); break; } }
   if (theme.startsWith('mate') && !g.isCheckmate()) fail(`puzzle ${id} no mate`);
 }
+
+// v1.8: corte en teoría — ninguna línea original pasa de la teoría sana
+// (auditoría Stockfish scripts/audit-lines.mjs, pérdida >90 cp) y el
+// tablero de Investigar va a tamaño normal, no pequeñito.
+const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+if (!css.includes('.explore-lesson .boardwrap.lesson-board{max-width:min(100%,520px,calc(100dvh - 360px))'))
+  fail('Investigar sin tablero a tamaño normal');
+const itA4 = data.courses[0].sections.flatMap(s=>s.lines).find(l=>l.id==='it-a4');
+if (itA4.moves.includes('d4')) fail('it-a4 sigue obligando a d4 colgando el alfil de c4');
+if (!itA4.moves.includes('Bb3')) fail('it-a4 sin la retirada teórica Ab3');
+for (const c of extra.courses) for (const sec of c.sections) for (const l of sec.lines)
+  if (l.id === 'apertura-alfil-3') fail('Krejcik refutada sigue en el catálogo');
+
 console.log(`Banco puzzles: ${bank.puzzles.length}`);
 console.log(`Extra: ${extra.courses.length} cursos · ${extraLines} líneas · ${extraPos} posiciones`);
 console.log(`Catálogo: ${data.catalog.length} aperturas · Cursos: ${data.courses.length} (${userMoves} jugadas del alumno) · Puzzles: ${data.puzzles.length} · Finales: ${data.endgames.length}`);

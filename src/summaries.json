@@ -1,1 +1,50 @@
-{"ck-advance":{"advantage":"Las negras han completado el desarrollo con la cadena blanca d4-e5 fijada como objetivo y sin debilidades propias.","plan":"A medio plazo: ...Tc8, ...Cb6 o ...Cf8-g6 contra e5 y presión sostenida sobre d4. Cambia piezas hacia un final donde d4 y e5 sean indefendibles y tu alfil y tu estructura manden."},"ck-classical":{"advantage":"Posición sólida para las negras tras la ruptura ...c5: caballo centralizado en c5, rey seguro y rey blanco en b1 en la columna abierta.","plan":"A medio plazo: ...Tc8, presión sobre c2 y b3 y cambios de piezas hacia un final sano. Su peón de h5 es un objetivo fijo y su ataque al flanco de rey llega tarde si mantienes la iniciativa en el flanco de dama."},"ck-exchange":{"advantage":"Igualdad con juego fácil para las negras: torres en d8 y c8 presionando d4 y el peón doblado de c3, sin debilidades.","plan":"A medio plazo: ...Ca5 o ...Ab5, cambios de piezas y presión acumulada sobre c3 y d4. Tu final con estructura sana contra sus peones doblados es el objetivo; no permitas d5 liberador sin castigo."},"ck-fantasy":{"advantage":"Ventaja negra clara: centro blanco roto, peones doblados en c, rey en h1 descoordinado y columna g abierta tras ...gxh6.","plan":"A medio plazo: ...Ad7, ...Tae8 y presión sobre e5 y c3 hasta que su estructura ceda. Cambia hacia un final superior donde sus peones doblados y su rey lejos del centro sean objetivos permanentes."},"ck-panov":{"advantage":"Ventaja estratégica negra: bloqueador en d5, torres en c8 y e8 y peón blanco de d4 aislado como objetivo permanente.","plan":"A medio plazo: ...Af5 o ...Ca5-c4, cambios de piezas y presión acumulada sobre d4 y c3. Cada cambio acerca un final ganador contra el aislado; impide el avance d5 liberador o castígalo capturando."},"ck-short":{"advantage":"Ventaja negra de espacio y estructura: cadena blanca fijada, peón de b3 débil y alfil de f5 fuera de la cadena tras ...a6.","plan":"A medio plazo: ...Cge7-f5 o ...Ab4, presión sobre d4 y b3 y completar el desarrollo con enroque. Si se cierra el centro, juega en el flanco de dama; el final con su cadena fija te favorece."},"it-a4":{"advantage":"Ventaja blanca de espacio: centro d4-e5, peón de a4 fijando el flanco de dama y piezas armoniosas tras la ruptura.","plan":"A medio plazo: f3 echando al caballo de e4, Ae3 y f4 o b4 según la defensa, presionando d5 y el flanco de rey. Tu final con centro móvil y alfil de a7 pasivo es favorable si cambias en buen momento."},"it-c3d4":{"advantage":"Ventaja blanca de actividad: alfil en c4 con jaque, peón en d4 y torre en e1 contra el peón negro de e4 y su enroque debilitado por ...f5 y ...h6.","plan":"A medio plazo: Dd3, Ag5 y Txe4 en el momento justo, sin cambiar damas. Recupera el peón conservando la pareja de alfiles y la columna b semiabierta; ese final sí te favorece."},"it-evans":{"advantage":"Iniciativa blanca fuerte por el peón: dama en h4, alfil en a3 cortando el enroque y rey negro aún en e8 tras ...Ae6.","plan":"A medio plazo: Te1 o Axe6 abriendo líneas, Cc3-d5 y presión sobre f7 sin cambiar damas. Ataca antes de que enroque y consolide; si devuelve el peón, el final con piezas activas sigue siendo tuyo."},"it-fried":{"advantage":"Ventaja blanca estructural y de espacio: caballo en e5, alfil en d3 y peones negros doblados en c tras ...c5.","plan":"A medio plazo: Cc3, Ae3 y presión sobre c6 y d5, cambiando piezas hacia un final donde su estructura dañada y su caballo lejos del centro decidan. Evita cambios que le dejen respirar sin ceder nada."},"it-main":{"advantage":"Medio juego equilibrado con ventaja práctica blanca: centro abierto, pareja de alfiles y alfil negro de a7 pasivo tras el cambio en d4.","plan":"A medio plazo: cxd4, Ae3 y Tc1 presionando c6 y e5, con Cg3-f5 o h4 según convenga. Si se cambian piezas, tu final con peón en d4 y alfiles activos contra el alfil de a7 encerrado es el que buscas."},"it-nc3":{"advantage":"Iniciativa blanca tras abrir el centro con d4: enroque negro debilitado por ...g5 y ...h6 y alfil de a7 pasivo.","plan":"A medio plazo: recapturar en d4, Te1 y Dd2 presionando e5 y el flanco de rey, sin soltar la tensión. En el final, sus peones avanzados de g5 y h6 y su estructura dañada son objetivos permanentes."}}
+{
+ "ck-advance": {
+  "advantage": "Estructura del Avance con la cadena d4-e5 fijada: las negras han roto con ...c5 y el centro blanco es objetivo, no fortaleza.",
+  "plan": "Negras: completar desarrollo con ...Ae7 y ...O-O, presión sobre d4 y ruptura ...f6 contra e5. Blancas: c4 o f4 para sostener el centro y ataque al rey antes de que d4 caiga; sin eso, el final favorece a las negras."
+ },
+ "ck-classical": {
+  "advantage": "Posición sólida para las negras tras la ruptura ...c5: caballo centralizado en c5, rey seguro y rey blanco en b1 en la columna abierta.",
+  "plan": "Negras: ...Tc8, presión sobre c2 y b3 y cambios hacia un final sano contra h5. Blancas: f3, g4 y ataque al flanco de rey antes de que la presión en el de dama sea decisiva; si cambian piezas sin contrajuego, el final es negro."
+ },
+ "ck-exchange": {
+  "advantage": "Igualdad con juego fácil para las negras: torres listas para presionar d4 y el peón doblado de c3, sin debilidades propias.",
+  "plan": "Negras: ...Ca5 o ...Ab5, ...Dd7 y presión acumulada sobre c3/d4 hacia un final sano. Blancas: De2, Tad1 y d5 liberador solo si está calculado; su final con estructura sana contra peones doblados es el objetivo negro."
+ },
+ "ck-fantasy": {
+  "advantage": "Centro blanco roto con ...e5: rey blanco en el centro y peón de e5 como cuña; ventaja práctica negra si no se duerme.",
+  "plan": "Negras: ...Cf6 recolocando el caballo, ...De7 y abrir líneas contra e1/g1 sin colgar el caballo de g4. Blancas: Cc3, exd6 o d5 para cerrar el centro y sacar el rey; cada tiempo de desarrollo cuenta doble."
+ },
+ "ck-panov": {
+  "advantage": "Peón blanco aislado en d4 como objetivo permanente: las negras han completado el desarrollo y el Ag5 blanco es el único foco de contrajuego.",
+  "plan": "Negras: ...Tc8, ...h6 con cuidado y cambios hacia el final contra d4. Blancas: De2, Tad1 y d5 como ruptura de liberación antes de que el bloqueo en d5 sea total."
+ },
+ "ck-short": {
+  "advantage": "Las negras han roto con ...c5 a tiempo y el peón de b3 blanco es el punto de fricción: iniciativa negra en el flanco de dama si no se precipita capturando.",
+  "plan": "Negras: ...Dc7 y presión sobre b2/d4 sin regalar tiempos ni abrir la columna a al rival. Blancas: axb3, Cc3 y enrocar para pelear el centro con d5; si solo defienden, las negras aprietan sin riesgo."
+ },
+ "it-a4": {
+  "advantage": "Igualdad con juego claro: a4 frena ...b5, el alfil está a salvo en b3 y el centro se ha abierto con ...d5 sin que nadie cuelgue piezas.",
+  "plan": "Blancas: Cg3-f5 o d4 preparado ahora que el alfil ya no depende del peón de d3, y b4 en el flanco de dama. Negras: ...Ae6, ...f5 y presión sobre e4; su alfil de a7 entra en juego si el centro se abre a su favor."
+ },
+ "it-c3d4": {
+  "advantage": "Centro abierto con peón blanco en d4 y pareja de alfiles: ventaja práctica blanca si no se precipita, con el rey negro aún por consolidar.",
+  "plan": "Blancas: Db3, Aa3 y c4 como ruptura preparada contra d5, sin Cg5 a lo loco con ...h6 y ...f5 en el tablero. Negras: ...Ae6, ...Dd7, ...Tae8 y presión sobre d4; cambiar damas les acerca al final igualado."
+ },
+ "it-evans": {
+  "advantage": "Compensación blanca por el peón: desarrollo, Db3 y Aa3 contra un rey negro que aún no ha enrocado. Material contra iniciativa, como manda el Evans.",
+  "plan": "Blancas: Tad1, Tfe1 y recuperar d4 cuando cueste un tiempo a las negras; nunca soltar la presión sobre f7. Negras: enrocar, devolver el peón con ...d5 o ...Ae6 y cambiar damas; si sobreviven al medio juego, el peón de más manda en el final."
+ },
+ "it-fried": {
+  "advantage": "Posición tensa de Dos Caballos: tu caballo de e5 y el peón pasado negro de d3 son los dos focos; quien calcule mejor se queda con la iniciativa.",
+  "plan": "Blancas: defender primero el caballo de e5 y recoger el peón de d3 solo cuando e5 no quede colgado; enrocar sin perder el centro. Negras: ...Axe5 o ...Cb7-c5 atacando tu centro y explotando el peón de d3 si no lo recoges a tiempo."
+ },
+ "it-main": {
+  "advantage": "Igualdad dinámica tras la ruptura ...d5: has completado la maniobra Cbd2-f1 y el caballo negro de d5 es el punto de fricción.",
+  "plan": "Blancas: Cg3, Ac2 si ...Ae6 desafía tu alfil y d4 solo cuando esté preparado y el alfil de b3 no dependa del peón de d3. Negras: ...Ae6, ...f5 o ...Df6 y presión sobre e4; si se cambian piezas, su final con el alfil de a7 activo es cómodo."
+ },
+ "it-nc3": {
+  "advantage": "Posición equilibrada de Pianissimo con Cc3: piezas desarrolladas y centro cerrado, sin debilidades graves en ningún bando.",
+  "plan": "Blancas: Te1, a4-a5 o d4 preparado con c3, y Cg3 vía e2/f1 si el centro se abre. Negras: ...Ae6 cambiando tu alfil bueno, ...d5 en el momento justo y juego en el flanco de dama con ...b5."
+ }
+}
