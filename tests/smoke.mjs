@@ -299,5 +299,105 @@ check('Test general: confirmación al salir', doc.body.textContent.includes('¿S
 click(doc.querySelector('[data-action="exit-cancel"]'));
 check('Cancelar salida vuelve al test', doc.body.textContent.includes('Test general') && !doc.body.textContent.includes('¿Seguro que quieres salir?'));
 
+
+// ¿Qué apertura es? libre dentro de la Italiana + quiz + inverso
+click(doc.querySelector('[data-action="exit-ask"]'));
+click(doc.querySelector('[data-action="exit-confirm"]'));
+click(doc.querySelector('[data-tab="aperturas"]'));
+click([...doc.querySelectorAll('.card.opening')].find(e => e.textContent.includes('Italiana')));
+check('Curso ofrece ¿Qué apertura es? y Juégala por su nombre',
+  !!doc.querySelector('[data-action="namequiz-free"]') && !!doc.querySelector('[data-action="namequiz-reverse"]'));
+click(doc.querySelector('[data-action="namequiz-free"]'));
+check('Libre: tablero directo, sin pantalla intermedia, apertura y color visibles',
+  !!doc.querySelector('#board .board') && doc.body.textContent.includes('¿Qué apertura es?') &&
+  doc.body.textContent.includes('Apertura Italiana') && doc.body.textContent.includes('líneas posibles') &&
+  !doc.querySelector('nav.bottom') && !!doc.querySelector('.actionbar'));
+{
+  const ital = DATA.courses.find(c => c.id === 'italiana');
+  const lines = ital.sections.flatMap(x => x.lines);
+  const resume = () => JSON.parse(window.localStorage.getItem('chess-cross-progress-v1')).resume;
+  const boardTop = () => doc.querySelector('#board')?.offsetTop;
+  const top0 = boardTop();
+  // Jugada fuera del árbol: rechazada con aviso discreto, tablero quieto
+  click(doc.querySelector('[data-square="d2"]')); click(doc.querySelector('[data-square="d4"]'));
+  await sleep(200);
+  check('Libre: jugada fuera del árbol rechazada sin mover el tablero',
+    doc.body.textContent.includes('sale de las líneas de Apertura Italiana') &&
+    boardTop() === top0 && resume().history.length === 0);
+  const playSan = async (san) => {
+    const g = new Chess(); for (const m of resume().history) g.move(m);
+    const mv = g.move(san);
+    click(doc.querySelector(`[data-square="${mv.from}"]`));
+    click(doc.querySelector(`[data-square="${mv.to}"]`));
+    await sleep(650);
+  };
+  const playFreeLine = async () => {
+    for (let guard = 0; guard < 40; guard++) {
+      if (doc.querySelectorAll('[data-action="namequiz-answer"]').length) return;
+      const h = resume().history;
+      if (h.length % 2 === 1) { await sleep(650); continue; } // rival pensando (blancas)
+      const cands = lines.filter(l => h.every((m, i) => l.moves[i] === m));
+      const allowed = [...new Set(cands.filter(l => l.moves.length > h.length).map(l => l.moves[h.length]))];
+      if (!allowed.length) { await sleep(650); continue; }
+      await playSan(allowed[0]);
+    }
+  };
+  const correctLabel = () => {
+    const h = resume().history;
+    const line = lines.find(l => l.moves.length === h.length && h.every((m, i) => l.moves[i] === m))
+      ?? lines.find(l => h.every((m, i) => l.moves[i] === m));
+    return `Apertura Italiana · ${line.title}`;
+  };
+  await playFreeLine();
+  check('Libre: al final de la línea, quiz de nombre con 4 opciones y tablero final',
+    doc.querySelectorAll('[data-action="namequiz-answer"]').length === 4 &&
+    doc.body.textContent.includes('¿Cómo se llama?') && !!doc.querySelector('#board .board') &&
+    boardTop() === top0);
+  const wrongOpt = [...doc.querySelectorAll('[data-action="namequiz-answer"]')]
+    .find(b => b.textContent.trim() !== correctLabel());
+  click(wrongOpt);
+  check('Quiz fallado: dice el nombre correcto y ofrece siguiente ronda sin menú',
+    doc.body.textContent.includes('❌ Era ' + correctLabel()) &&
+    !!doc.querySelector('[data-action="namequiz-next"]') && !!doc.querySelector('#board .board'));
+  click(doc.querySelector('[data-action="namequiz-next"]'));
+  await sleep(200);
+  check('Siguiente ronda directa en el tablero', doc.body.textContent.includes('Ronda 2') &&
+    !!doc.querySelector('#board .board') && !doc.querySelector('[data-action="namequiz-answer"]'));
+  await playFreeLine();
+  const rightOpt = [...doc.querySelectorAll('[data-action="namequiz-answer"]')]
+    .find(b => b.textContent.trim() === correctLabel());
+  click(rightOpt);
+  check('Quiz acertado: feedback inmediato', doc.body.textContent.includes('✅ Exacto: ' + correctLabel()));
+  click(doc.querySelector('[data-action="namequiz-next"]'));
+  await sleep(200);
+  // Al revés: la app nombra la línea y hay que jugarla
+  click(doc.querySelector('[data-action="namequiz-switch"]'));
+  await sleep(200);
+  check('Inverso: la app nombra la apertura/variante a jugar',
+    doc.body.textContent.includes('Juégala: Apertura Italiana'));
+  const target = lines.find(l => l.id === resume().lineId);
+  const g0 = new Chess();
+  const wrongFirst = g0.moves().find(san => san !== target.moves[0]);
+  await playSan(wrongFirst);
+  check('Inverso: desviación rechazada con aviso, sin avanzar',
+    doc.body.textContent.includes('Esa no es la jugada de esta línea') && resume().history.length === 0);
+  await playSan(target.moves[0]);
+  check('Inverso: jugada correcta y el rival responde según la línea',
+    resume().history.length === 2 && resume().history[1] === target.moves[1]);
+  click(doc.querySelector('[data-action="namequiz-back"]'));
+  await sleep(200);
+  check('Inverso: volver atrás deshace jugada y respuesta', resume().history.length === 0);
+  click(doc.querySelector('[data-action="namequiz-hint"]'));
+  check('Inverso: pista con flecha', !!doc.querySelector('.arrows'));
+  for (let ply = 0; ply < target.moves.length; ply += 2) await playSan(target.moves[ply]);
+  check('Inverso: línea completa con tablero final y siguiente ronda',
+    doc.body.textContent.includes('Línea completa') && !!doc.querySelector('#board .board') &&
+    !!doc.querySelector('[data-action="namequiz-next"]'));
+  click(doc.querySelector('[data-action="exit-ask"]'));
+  check('¿Qué apertura es?: confirmación al salir', doc.body.textContent.includes('¿Seguro que quieres salir?'));
+  click(doc.querySelector('[data-action="exit-cancel"]'));
+  check('Cancelar salida vuelve al modo', doc.body.textContent.includes('Juégala:'));
+}
+
 console.log(fails ? `${fails} fallos` : '✓ Smoke test completo OK');
 process.exit(fails ? 1 : 0);

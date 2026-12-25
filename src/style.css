@@ -361,3 +361,10 @@ img{max-width:100%}
 @media (max-height:700px){
   .boardwrap.lesson-board{max-width:min(100%,calc(100dvh - 300px))}
 }
+
+/* v1.5: ¿Qué apertura es? — opciones bajo el tablero, sin desplazarlo */
+.quiz-options{display:grid;gap:10px;margin:6px 4px 0}
+.quiz-option{text-align:left;width:100%;line-height:1.35;overflow-wrap:anywhere}
+.quiz-option.right{background:#e7f4dd;border-color:var(--green);color:#2f5d2a}
+.quiz-option.wrong{background:#fde8e8;border-color:#d64541;color:#8c2724}
+.quiz-option:disabled{opacity:1}

@@ -1,7 +1,7 @@
 {
   "name": "chess-cross",
-  "version": "1.4.0",
-  "description": "Chess Cross \u2014 PWA personal de entrenamiento de ajedrez",
+  "version": "1.5.0",
+  "description": "Chess Cross — PWA personal de entrenamiento de ajedrez",
   "main": "index.js",
   "directories": {
     "test": "tests"
@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "node scripts/generate-icons.mjs && node scripts/copy-engine.mjs && vite build",
     "preview": "vite preview",
-    "test": "node tests/validate.mjs && node tests/engine.mjs",
+    "test": "node tests/validate.mjs && node tests/namequiz.mjs && node tests/engine.mjs",
     "smoke": "node tests/smoke.mjs"
   },
   "keywords": [],

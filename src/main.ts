@@ -9,6 +9,7 @@ import { engine, ENGINE_INFO } from './engine';
 import { progress, save, streak, dueReviews, srsAnswer, exportProgress, importProgress, markToday, lineState, setLineStage, toggleMyOpening, saveResume, clearResume } from './store';
 import { fetchAllLichessGames, analyzeGames, saveAnalysis, loadAnalysis, clearAllAsync, openingPositions, LichessAnalysis, LICHESS_SPEEDS, SPEED_LABEL, LichessSpeed } from './lichess';
 import { explainMove } from './explain';
+import { candidatesFor, allowedMoves, pickReply, hasUserMove, quizOptions, lineLabel } from './namequiz';
 import './style.css';
 
 const D = data as any;
@@ -194,6 +195,10 @@ function persistResume() {
     index: X.index, counters: X.counters, at: Date.now() });
   else if (view.name === 'puzzle' && P && !P.feedback) saveResume({ kind: 'puzzle', id: P.p.id, step: P.step, fen: P.game.fen(), at: Date.now() });
   else if (view.name === 'endgame' && E) saveResume({ kind: 'endgame', id: E.e.id, fen: E.game.fen(), at: Date.now() });
+  else if (view.name === 'namequiz' && Q) saveResume({ kind: 'namequiz', mode: Q.mode,
+    scopeCourseId: Q.scopeCourseId, courseId: Q.course.id, lineId: Q.line?.id ?? null,
+    history: Q.history, phase: Q.phase, options: Q.options, chosen: Q.chosen,
+    counters: Q.counters, round: Q.round, errors: Q.errors, at: Date.now() });
 }
 function resumeLabel(r: any): string {
   if (!r) return '';
@@ -202,6 +207,7 @@ function resumeLabel(r: any): string {
   if (r.kind === 'mixed') return `Test general · ${r.index + 1}/${r.items.length}`;
   if (r.kind === 'puzzle') return 'Puzzle a medias';
   if (r.kind === 'endgame') return 'Final a medias';
+  if (r.kind === 'namequiz') return '¿Qué apertura es? a medias';
   return '';
 }
 function doResume() {
@@ -228,6 +234,7 @@ function doResume() {
     view = { name: 'mixed' }; tab = 'aperturas'; setupMixed();
   } else if (r.kind === 'puzzle') { startPuzzle(r.id); if (P && r.fen) { P.game = new Chess(r.fen); P.step = r.step ?? 0; renderPuzzle(); } }
   else if (r.kind === 'endgame') { startEndgame(r.id); if (E && r.fen) { E.game = new Chess(r.fen); renderEndgame(); maybeEngineMove(); } }
+  else if (r.kind === 'namequiz') restoreNameQuiz(r);
 }
 
 /* ---------- HOY ---------- */
@@ -244,6 +251,8 @@ function viewHoy() {
     </div>
     <p class="small">La sesión guía, pero no limita: después entrena lo que quieras, sin tope diario.</p>
     <div class="row"><button class="btn" data-action="mixed-test">🎲 Test general de posiciones mezcladas</button></div>
+    <div class="row"><button class="btn" data-action="namequiz-free">❓ ¿Qué apertura es?</button>
+    <button class="btn" data-action="namequiz-reverse">🎯 Juégala por su nombre</button></div>
     <div class="hero-progress"><span>Tu camino de aperturas</span><b>${overallPct()}%</b></div>
     ${progressBar(overallPct())}
   </section>
@@ -298,6 +307,8 @@ function viewAperturas() {
         <span class="small">Del catálogo a Mis aperturas</span></button></div>`;
   };
   render(`${header('Aperturas', '⭐ Mis aperturas y catálogo completo')}
+  <div class="row"><button class="btn" data-action="namequiz-free">❓ ¿Qué apertura es?</button>
+  <button class="btn" data-action="namequiz-reverse">🎯 Juégala por su nombre</button></div>
   ${section('w', '⚪ Con blancas')}
   ${section('b', '⚫ Con negras')}
   ${rankPathHTML()}
@@ -444,6 +455,10 @@ function viewCourse(id: string) {
     <button class="btn" data-action="course" data-id="${id.endsWith('__opp')?id.slice(0,-5):id+'__opp'}">${id.endsWith('__opp')?'↩ Color habitual':'⇄ Practicar con el otro color'}</button>
     <button class="btn" data-action="mixed-test" data-course="${course.id}">🎲 Mejora tu dominio</button>
     <button class="btn primary" data-action="new-lines" data-course="${course.id}">🌱 Aprende nuevas líneas</button>
+  </div>
+  <div class="row center">
+    <button class="btn" data-action="namequiz-free" data-course="${course.id}">❓ ¿Qué apertura es?</button>
+    <button class="btn" data-action="namequiz-reverse" data-course="${course.id}">🎯 Juégala por su nombre</button>
   </div>
   ${body}`, 'restore');
 }
@@ -1058,6 +1073,198 @@ function exitConfirmHTML() {
     <button class="btn primary" data-action="exit-confirm">Salir</button></div></div></div>` : '';
 }
 
+
+/* ---------- ¿QUÉ APERTURA ES? ----------
+   Dos direcciones sobre el árbol de líneas del catálogo:
+   libre: el alumno prueba las jugadas que quiera dentro de la apertura;
+   si sigue en el árbol el rival responde una continuación válida, y al
+   final de la línea elegida dice su nombre entre varias opciones.
+   inverso: la app nombra una apertura/variante y el alumno la juega. */
+let Q: any = null;
+function quizCoursePool() { return D.courses; }
+function startNameQuiz(mode: 'free' | 'reverse', scopeCourseId?: string, keep?: any) {
+  const course = scopeCourseId ? courseById(scopeCourseId)
+    : quizCoursePool()[Math.floor(Math.random() * quizCoursePool().length)];
+  if (!course) return;
+  const lines = courseLines(course);
+  const line = mode === 'reverse' ? lines[Math.floor(Math.random() * lines.length)] : null;
+  Q = { mode, scopeCourseId: scopeCourseId ?? null, course, color: course.color, line,
+    history: [], game: new Chess(), selected: null, last: null, arrow: null, marks: {},
+    feedback: '', phase: 'play', options: [], chosen: -1, errors: 0, busy: false,
+    counters: keep?.counters ?? { error: 0, duda: 0, correcto: 0 },
+    round: keep?.round ?? 1 };
+  view = { name: 'namequiz' }; tab = 'aperturas'; confirmExit = false;
+  quizAdvance();
+}
+function restoreNameQuiz(r: any) {
+  const course = courseById(r.courseId); if (!course) return;
+  const lines = courseLines(course);
+  Q = { mode: r.mode, scopeCourseId: r.scopeCourseId ?? null, course, color: course.color,
+    line: r.lineId ? lines.find((l: any) => l.id === r.lineId) ?? null : null,
+    history: [...(r.history ?? [])], game: new Chess(), selected: null, last: null,
+    arrow: null, marks: {}, feedback: '', phase: r.phase ?? 'play',
+    options: r.options ?? [], chosen: r.chosen ?? -1, errors: r.errors ?? 0, busy: false,
+    counters: r.counters ?? { error: 0, duda: 0, correcto: 0 }, round: r.round ?? 1 };
+  for (const san of Q.history) { const mv = Q.game.move(san); Q.last = { from: mv.from, to: mv.to }; }
+  view = { name: 'namequiz' }; tab = 'aperturas'; confirmExit = false;
+  if (Q.phase === 'play') quizAdvance(); else renderNameQuiz();
+}
+function quizCandidates() { return candidatesFor(courseLines(Q.course), Q.history); }
+function quizFinalLine() {
+  const cands = quizCandidates();
+  return cands.find((l: any) => l.moves.length === Q.history.length) ?? cands[0] ?? Q.line;
+}
+function quizAdvance() {
+  if (!Q) return;
+  const ply = Q.history.length;
+  if (Q.mode === 'reverse' && ply >= Q.line.moves.length) return quizDone();
+  if (Q.mode === 'free' && !hasUserMove(courseLines(Q.course), Q.history, Q.color)
+      && !pickReply(courseLines(Q.course), Q.history)) return quizAsk();
+  if (!isUserPly(ply, Q.color)) {
+    // Respuesta del rival: en libre, una continuación válida del árbol;
+    // en inverso, la de la línea nombrada.
+    const san = Q.mode === 'reverse' ? Q.line.moves[ply]
+      : pickReply(courseLines(Q.course), Q.history);
+    if (!san) return Q.mode === 'free' ? quizAsk() : quizDone();
+    Q.busy = true; renderNameQuiz();
+    const mine = Q, at = Q.history.length;
+    setTimeout(() => {
+      if (Q !== mine || Q.history.length !== at || Q.phase !== 'play') return;
+      const mv = Q.game.move(san); Q.last = { from: mv.from, to: mv.to }; queueAnim(mv);
+      Q.history.push(san); Q.busy = false; Q.arrow = null;
+      quizAdvance();
+    }, 520);
+    return;
+  }
+  renderNameQuiz();
+}
+function quizAsk() {
+  if (!Q) return;
+  Q.line = quizFinalLine();
+  Q.phase = 'quiz'; Q.chosen = -1; Q.busy = false; Q.selected = null; Q.arrow = null;
+  if (!Q.options.length) Q.options = quizOptions(Q.course, Q.line, quizCoursePool());
+  Q.feedback = '';
+  renderNameQuiz();
+}
+function quizDone() {
+  if (!Q) return;
+  Q.phase = 'done'; Q.busy = false; Q.selected = null; Q.arrow = null;
+  Q.feedback = Q.errors === 0
+    ? `✅ Línea completa sin desviaciones: ${lineLabel(Q.course, Q.line)}.`
+    : `✅ Línea completa: ${lineLabel(Q.course, Q.line)} (${Q.errors} desviación${Q.errors === 1 ? '' : 'es'} corregida${Q.errors === 1 ? '' : 's'}).`;
+  renderNameQuiz();
+}
+function quizMove(from: string, to: string) {
+  if (!Q || Q.busy || Q.phase !== 'play') return;
+  const ply = Q.history.length;
+  if (!isUserPly(ply, Q.color)) return;
+  let mv: any;
+  try { mv = new Chess(Q.game.fen()).move({ from, to, promotion: 'q' }); } catch { return; }
+  if (Q.mode === 'free') {
+    if (!allowedMoves(courseLines(Q.course), Q.history).includes(mv.san)) {
+      Q.feedback = `Esa jugada sale de las líneas de ${Q.course.name}. Prueba otra.`;
+      Q.marks = { [mv.to]: '?' }; renderNameQuiz(); return;
+    }
+  } else if (mv.san !== Q.line.moves[ply]) {
+    Q.errors++; Q.counters.error++;
+    Q.feedback = 'Esa no es la jugada de esta línea. Prueba otra.';
+    Q.marks = { [mv.to]: '?' };
+    if (Q.errors >= 2) {
+      const exp = new Chess(Q.game.fen()).move(Q.line.moves[ply]);
+      Q.arrow = { from: exp.from, to: exp.to };
+    }
+    renderNameQuiz(); return;
+  }
+  Q.feedback = ''; Q.marks = { [mv.to]: '!' }; Q.arrow = null;
+  const played = Q.game.move(mv.san); Q.last = { from: played.from, to: played.to };
+  queueAnim(played); Q.history.push(mv.san); Q.selected = null;
+  quizAdvance();
+}
+function quizBack() {
+  if (!Q || Q.busy) return;
+  // Deshace la última jugada del alumno (y la respuesta del rival).
+  let idx = -1;
+  for (let i = Q.history.length - 1; i >= 0; i--) if (isUserPly(i, Q.color)) { idx = i; break; }
+  if (idx < 0) return;
+  Q.history = Q.history.slice(0, idx);
+  Q.game = new Chess(); Q.last = null;
+  for (const san of Q.history) { const mv = Q.game.move(san); Q.last = { from: mv.from, to: mv.to }; }
+  Q.phase = 'play'; Q.options = []; Q.chosen = -1; Q.feedback = ''; Q.arrow = null; Q.marks = {};
+  if (Q.mode === 'free') Q.line = null;
+  quizAdvance();
+}
+function quizHint() {
+  if (!Q || Q.phase !== 'play') return;
+  Q.counters.duda++;
+  if (Q.mode === 'reverse') {
+    const exp = new Chess(Q.game.fen()).move(Q.line.moves[Q.history.length]);
+    Q.arrow = { from: exp.from, to: exp.to };
+    Q.feedback = 'La flecha marca la jugada de la línea.';
+  } else {
+    const opts = allowedMoves(courseLines(Q.course), Q.history);
+    Q.feedback = `En el árbol ahora: ${opts.join(' · ')}`;
+  }
+  renderNameQuiz();
+}
+function quizAnswer(idx: number) {
+  if (!Q || Q.phase !== 'quiz' || Q.chosen >= 0) return;
+  Q.chosen = idx;
+  const correct = lineLabel(Q.course, Q.line);
+  if (Q.options[idx] === correct) { Q.counters.correcto++; Q.feedback = `✅ Exacto: ${correct}.`; }
+  else { Q.counters.error++; Q.feedback = `❌ Era ${correct}.`; }
+  renderNameQuiz();
+}
+function quizNext() {
+  if (!Q) return;
+  const keep = { counters: Q.counters, round: Q.round + 1 };
+  startNameQuiz(Q.mode, Q.scopeCourseId ?? undefined, keep);
+}
+function renderNameQuiz() {
+  if (!Q) return;
+  const targets = Q.selected ? Q.game.moves({ square: Q.selected as never, verbose: true }).map((m: any) => m.to) : [];
+  const cands = Q.mode === 'free' ? quizCandidates().length : 1;
+  const title = Q.mode === 'reverse'
+    ? `Juégala: ${lineLabel(Q.course, Q.line)}`
+    : `¿Qué apertura es? · ${Q.course.name}`;
+  const sub = Q.mode === 'reverse'
+    ? `Ronda ${Q.round} · juegas con ${Q.color === 'w' ? 'blancas' : 'negras'} · jugada ${Math.floor(Q.history.length / 2) + 1}`
+    : `Ronda ${Q.round} · juegas con ${Q.color === 'w' ? 'blancas' : 'negras'} · ${cands} línea${cands === 1 ? '' : 's'} posible${cands === 1 ? '' : 's'}`;
+  const phrase = Q.feedback
+    || (Q.phase === 'quiz' ? 'Fin de la línea. ¿Cómo se llama?'
+      : Q.mode === 'free' ? 'Prueba la línea que quieras dentro de esta apertura.'
+      : 'Juega las jugadas de esta línea; el rival responde.');
+  const correct = Q.line ? lineLabel(Q.course, Q.line) : '';
+  const options = Q.phase === 'quiz' ? `<div class="quiz-options">${Q.options.map((o: string, i: number) =>
+    `<button class="btn quiz-option ${Q.chosen >= 0 && o === correct ? 'right' : ''} ${Q.chosen === i && o !== correct ? 'wrong' : ''}"
+      data-action="namequiz-answer" data-i="${i}" ${Q.chosen >= 0 ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>` : '';
+  const done = Q.phase === 'done' || (Q.phase === 'quiz' && Q.chosen >= 0);
+  render(`<div class="lesson">
+  <div class="lesson-top">
+    <button class="iconbtn" data-action="exit-ask" aria-label="Salir">✕</button>
+    <div class="lesson-title">${esc(title)}</div>
+    <span class="small">${Q.color === 'w' ? '⚪' : '⚫'}</span>
+  </div>
+  <div class="lesson-progress"><i style="width:${Math.min(100, Math.round(100 * Q.history.length / 28))}%"></i></div>
+  <p class="small center lesson-sub">${esc(sub)}</p>
+  <div class="boardwrap lesson-board" id="board">${boardHTML(Q.game.fen(), { orientation: Q.color, selected: Q.selected, targets, lastMove: Q.last, arrow: Q.arrow, marks: Q.marks, interactive: Q.phase === 'play' && !Q.busy })}</div>
+  <div class="counters-slot"><div class="counters">
+    <span><b>${Q.round}</b>RONDA</span><span class="bad"><b>${Q.counters.error}</b>ERROR</span>
+    <span class="warn"><b>${Q.counters.duda}</b>DUDA</span><span class="ok"><b>${Q.counters.correcto}</b>CORRECTO</span></div></div>
+  <div class="phrasezone"><p class="lesson-phrase">${esc(phrase)}</p></div>
+  ${options}
+  ${exitConfirmHTML()}
+  </div>
+  <div class="actionbar">
+    <button class="iconbtn" data-action="namequiz-back" aria-label="Volver atrás una jugada" ${Q.busy || !Q.history.some((_: string, i: number) => isUserPly(i, Q.color)) || done ? 'disabled' : ''}>◀</button>
+    ${done ? `<button class="btn" data-action="analysis-current" data-fen="${Q.game.fen()}">🔎 Analizar</button>
+             <button class="btn primary" data-action="namequiz-next">Siguiente ronda →</button>`
+      : Q.phase === 'quiz' ? `<span class="small">Elige el nombre</span>`
+      : `<button class="btn" data-action="namequiz-hint">💡 Pista</button>
+         <button class="btn" data-action="namequiz-switch">${Q.mode === 'free' ? '🎯 Al revés' : '❓ Al revés'}</button>`}
+  </div>`, 'keep', true);
+  persistResume();
+}
+
 /* ---------- INVESTIGAR: probar jugadas fuera de la línea ---------- */
 let Z: any = null;
 /* Investigar es un árbol: cada jugada crea un nodo; atrás/adelante navegan
@@ -1563,7 +1770,7 @@ app.addEventListener('click', async (e) => {
   const el = (e.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
   if (!el) return;
   const a = el.dataset.action!;
-  if (a === 'tab') { scrollByKey[viewKey()] = window.scrollY; tab = el.dataset.tab!; view = { name: 'tab' }; T = R = P = E = A = B = X = null; confirmExit = false; engine.cancel();
+  if (a === 'tab') { scrollByKey[viewKey()] = window.scrollY; tab = el.dataset.tab!; view = { name: 'tab' }; T = R = P = E = A = B = X = Q = null; confirmExit = false; engine.cancel();
     ({ hoy: viewHoy, aperturas: viewAperturas, puzzles: viewPuzzles, finales: viewFinales, mas: viewMas } as any)[tab]();
     window.scrollTo(0, scrollByKey[viewKey()] ?? 0); }
   else if (a === 'my-toggle') { toggleMyOpening(el.dataset.id!);
@@ -1603,12 +1810,19 @@ app.addEventListener('click', async (e) => {
   else if (a === 'explore-back') { const back = Z?.back; Z = null; if (back === 'train' && T) { view = { name: 'train' }; renderTrain(); } else { view = { name: 'tab' }; tab = 'aperturas'; viewAperturas(); } }
   else if (a === 'session') startSession(+el.dataset.min!);
   else if (a === 'mixed-test') { confirmExit = false; startMixedTest(el.dataset.course); }
+  else if (a === 'namequiz-free') startNameQuiz('free', el.dataset.course);
+  else if (a === 'namequiz-reverse') startNameQuiz('reverse', el.dataset.course);
+  else if (a === 'namequiz-answer') quizAnswer(+el.dataset.i!);
+  else if (a === 'namequiz-next') quizNext();
+  else if (a === 'namequiz-back') quizBack();
+  else if (a === 'namequiz-hint') quizHint();
+  else if (a === 'namequiz-switch' && Q) startNameQuiz(Q.mode === 'free' ? 'reverse' : 'free', Q.scopeCourseId ?? undefined, { counters: Q.counters, round: Q.round });
   else if (a === 'mixed-next' && X && !X.busy) { X.index++; setupMixed(); }
   else if (a === 'mixed-hint' && X) { X.counters.duda++; const it = X.items[X.index]; const exp = new Chess(X.game.fen()).move(it.line.moves[it.ply]); X.arrow = { from: exp.from, to: exp.to }; renderMixed(); }
   else if (a === 'new-lines') { const course = courseById(el.dataset.course!); const nextLine = courseLines(course).find((l: any) => lineState(l.id).stage === 'nueva'); if (nextLine) startLine(course.id, nextLine.id, [], undefined, 'guided'); else startMixedTest(course.id); }
-  else if (a === 'exit-ask') { confirmExit = true; if (view.name === 'train') renderTrain(); else if (view.name === 'book') renderBook(); else if (view.name === 'mixed') renderMixed(); }
-  else if (a === 'exit-cancel') { confirmExit = false; if (view.name === 'train') renderTrain(); else if (view.name === 'book') renderBook(); else if (view.name === 'mixed') renderMixed(); }
-  else if (a === 'exit-confirm') { confirmExit = false; const cid = T?.course.id ?? B?.course.id ?? X?.courseId; T = B = X = null; engine.cancel(); if (cid) viewCourse(cid); else { view = { name: 'tab' }; tab = 'hoy'; viewHoy(); } }
+  else if (a === 'exit-ask') { confirmExit = true; if (view.name === 'train') renderTrain(); else if (view.name === 'book') renderBook(); else if (view.name === 'mixed') renderMixed(); else if (view.name === 'namequiz') renderNameQuiz(); }
+  else if (a === 'exit-cancel') { confirmExit = false; if (view.name === 'train') renderTrain(); else if (view.name === 'book') renderBook(); else if (view.name === 'mixed') renderMixed(); else if (view.name === 'namequiz') renderNameQuiz(); }
+  else if (a === 'exit-confirm') { confirmExit = false; const cid = T?.course.id ?? B?.course.id ?? X?.courseId ?? Q?.scopeCourseId ?? Q?.course.id; T = B = X = Q = null; engine.cancel(); if (cid) viewCourse(cid); else { view = { name: 'tab' }; tab = 'hoy'; viewHoy(); } }
   else if (a === 'catcolor') { catalogColor = el.dataset.v!; viewAperturas(); }
   else if (a === 'add-opening') { showCatalog = true; catalogColor = el.dataset.color!; viewAperturas();
     const catEl = document.getElementById('catalogo'); if (catEl && typeof catEl.scrollIntoView === 'function') catEl.scrollIntoView({ behavior: 'smooth' }); }
@@ -1732,7 +1946,7 @@ app.addEventListener('click', async (e) => {
 });
 
 function handleSquare(sq: string) {
-  const ctx = view.name === 'explore' ? Z : view.name === 'mixed' ? X : view.name === 'train' ? T : view.name === 'review' ? R : view.name === 'puzzle' ? P : view.name === 'endgame' ? E : view.name === 'analysis' ? A : null;
+  const ctx = view.name === 'explore' ? Z : view.name === 'namequiz' ? Q : view.name === 'mixed' ? X : view.name === 'train' ? T : view.name === 'review' ? R : view.name === 'puzzle' ? P : view.name === 'endgame' ? E : view.name === 'analysis' ? A : null;
   if (!ctx) return;
   const game: Chess = ctx.game;
   if (ctx.selected && ctx.selected !== sq) {
@@ -1741,6 +1955,7 @@ function handleSquare(sq: string) {
     if (legal) {
       ctx.selected = null;
       if (view.name === 'explore') exploreMove(from, sq);
+      else if (view.name === 'namequiz') quizMove(from, sq);
       else if (view.name === 'mixed') mixedMove(from, sq);
       else if (view.name === 'train') trainMove(from, sq);
       else if (view.name === 'review') reviewMove(from, sq);
@@ -1757,7 +1972,7 @@ function handleSquare(sq: string) {
   }
   const piece = game.get(sq as never);
   ctx.selected = piece && piece.color === game.turn() ? sq : null;
-  ({ explore: renderExplore, mixed: renderMixed, train: renderTrain, review: renderReview, puzzle: renderPuzzle, endgame: renderEndgame, analysis: renderAnalysis } as any)[view.name]?.();
+  ({ explore: renderExplore, namequiz: renderNameQuiz, mixed: renderMixed, train: renderTrain, review: renderReview, puzzle: renderPuzzle, endgame: renderEndgame, analysis: renderAnalysis } as any)[view.name]?.();
 }
 
 viewHoy();
