@@ -733,12 +733,12 @@ function renderTrain() {
   <div class="lesson-eval" id="lesson-eval">Evaluación ${T.evalLabel || '…'}</div>
   <div class="boardwrap lesson-board" id="board">${boardHTML(shown.fen, { orientation: T.course.color, selected: reviewing ? null : T.selected, targets: reviewing ? [] : targets, lastMove: shown.last, arrow: reviewing || dev ? null : T.arrow, arrows: reviewing ? undefined : arrows, marks: reviewing ? {} : T.marks, interactive: !reviewing && userTurn && !T.feedback && !dev && !T.evaluating })}</div>
   ${exitConfirmHTML()}
-  <div class="counters-slot${showCounters ? '' : ' hidden'}">${countersHTML(todoCount())}</div>
   <div class="phrasezone">${reviewing ? `<p class="lesson-phrase">${esc(phrase)}</p>` : dev ? `<div class="deviation">
       <p class="dev-numbers">Jugada de la línea: <b>${esc(dev.lineLabel)}</b> · Tu jugada: <b>${esc(dev.userLabel)}</b></p>
       <p>${dev.quality === 'buena' ? '✅' : dev.quality === 'imprecisión' ? '🟡' : '🟠'} <b>${esc(dev.san)}</b> es <b>${esc(dev.quality)}</b>.${dev.why ? ' ' + esc(dev.why) : ''}</p></div>`
     : T.feedback ? `<div class="feedback">${T.feedback}</div>`
     : `<p class="lesson-phrase">${esc(phrase)}</p>`}</div>
+  <div class="counters-slot${showCounters ? '' : ' hidden'}">${countersHTML(todoCount())}</div>
   </div>
   <div class="actionbar">
     ${reviewing ? `<button class="btn" data-action="train-back" ${T.viewPly! <= 0 ? 'disabled' : ''}>◀ Atrás</button>
@@ -1014,9 +1014,9 @@ function renderMixed() {
   <div class="lesson-progress"><i style="width:${Math.round(100 * X.index / X.items.length)}%"></i></div>
   <p class="small center lesson-sub">Test general · posición ${X.index + 1} de ${X.items.length}</p>
   <div class="boardwrap lesson-board" id="board">${boardHTML(X.game.fen(), { orientation: item.course.color, selected: X.selected, targets, lastMove: X.last, arrow: X.arrow, marks: X.marks, interactive: !X.feedback && !X.busy })}</div>
-  ${mixedCounters()}
   <div class="phrasezone">${X.feedback ? `<div class="feedback">${X.feedback}</div>`
     : `<p class="lesson-phrase">${X.banner ? esc(X.banner) : '¿Cuál es la jugada de esta línea?'}</p>`}</div>
+  ${mixedCounters()}
   ${exitConfirmHTML()}
   </div>
   <div class="actionbar">${X.feedback ? '<span class="small">Siguiente…</span>'
@@ -1254,11 +1254,11 @@ function renderNameQuiz() {
   <div class="lesson-progress"><i style="width:${Math.min(100, Math.round(100 * Q.history.length / 28))}%"></i></div>
   <p class="small center lesson-sub">${esc(sub)}</p>
   <div class="boardwrap lesson-board" id="board">${boardHTML(Q.game.fen(), { orientation: Q.color, selected: Q.selected, targets, lastMove: Q.last, arrow: Q.arrow, marks: Q.marks, interactive: Q.phase === 'play' && !Q.busy })}</div>
+  <div class="phrasezone"><p class="lesson-phrase">${esc(phrase)}</p></div>
+  ${options}
   <div class="counters-slot"><div class="counters">
     <span><b>${Q.round}</b>RONDA</span><span class="bad"><b>${Q.counters.error}</b>ERROR</span>
     <span class="warn"><b>${Q.counters.duda}</b>DUDA</span><span class="ok"><b>${Q.counters.correcto}</b>CORRECTO</span></div></div>
-  <div class="phrasezone"><p class="lesson-phrase">${esc(phrase)}</p></div>
-  ${options}
   ${exitConfirmHTML()}
   </div>
   <div class="actionbar">
@@ -1433,8 +1433,8 @@ function renderPuzzle() {
   render(`${header('Puzzle', `${P.p.title} · ${P.p.rating} · ${P.p.theme}`)}
   <button class="btn ghost" data-action="tab" data-tab="puzzles">← Puzzles</button>
   <div class="boardwrap lesson-board" id="board">${boardHTML(P.game.fen(), { orientation: P.p.fen.includes(' w ') ? 'w' : 'b', selected: P.selected, targets, arrow: P.arrow, lastMove: P.last, interactive: !P.feedback && P.step < P.p.solution.length })}</div>
-  <p class="turn">${P.feedback ? '' : `Juegan ${color === 'w' ? 'blancas' : 'negras'}: encuentra la mejor jugada`}</p>
-  <div class="phrasezone">${P.feedback ? `<div class="feedback">${P.feedback}</div>` : ''}</div>
+  ${P.feedback ? `<div class="phrasezone"><div class="feedback">${P.feedback}</div></div>`
+    : `<p class="turn">Juegan ${color === 'w' ? 'blancas' : 'negras'}: encuentra la mejor jugada</p>`}
   <div class="actionbar">${P.feedback
     ? `<button class="btn primary" data-action="puzzle-random">🎲 Siguiente puzzle</button><button class="btn" data-action="analysis-current" data-fen="${P.game.fen()}">🔎 Analizar posición</button>`
     : `<button class="btn" data-action="puzzle-hint">💡 Pista</button><button class="btn" data-action="puzzle-solution">Ver solución</button>`}</div>`, 'keep', true);
@@ -1784,7 +1784,7 @@ function viewMas(section = '') {
   } else {
     render(`${header('Acerca de', '')}${back}
     <div class="card small">
-      <p><b>Chess Cross</b> v1.7 · PWA instalable y offline.</p>
+      <p><b>Chess Cross</b> v1.7.1 · PWA instalable y offline.</p>
       <p>Motor: ${ENGINE_INFO}. Stockfish es software libre GPL-3.0; el texto de la licencia va en <span class="mono">engine/GPL-3.0.txt</span> y el código fuente está en github.com/nmrugg/stockfish.js y github.com/official-stockfish/Stockfish.</p>
       <p>Reglas: chess.js (BSD-2-Clause). Piezas: conjunto cburnett de Colin M.L. Burnett (SVG de Lichess), usado bajo licencia BSD. Tablero, cursos y explicaciones: propios. Sin marca ni contenidos de Lotus Chess.</p>
     </div>`);

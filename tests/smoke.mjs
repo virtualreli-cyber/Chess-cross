@@ -52,6 +52,9 @@ check('Lección inmersiva: tablero grande, progreso fino, evaluación, sin nav n
   doc.body.textContent.includes('Evaluación') && !doc.querySelector('nav.bottom') && !!doc.querySelector('.actionbar') && !!doc.querySelector('[data-action="explore"]') && !!doc.querySelector('[data-action="train-back"]'));
 check('Lección: sin banner que ocupe espacio; contadores reservados bajo el tablero',
   !doc.querySelector('.banner') && !doc.querySelector('.banner-slot') && !!doc.querySelector('.counters-slot'));
+check('Lección: la frase va justo bajo el tablero, antes que los contadores (v1.7.1)',
+  (() => { const b=doc.querySelector('#board'), f=doc.querySelector('.phrasezone'), c=doc.querySelector('.counters-slot');
+    return b && f && c && (b.compareDocumentPosition(f) & 4) && (f.compareDocumentPosition(c) & 4); })());
 check('Guardado automático del ejercicio a medias', !!JSON.parse(window.localStorage.getItem('chess-cross-progress-v1')).resume);
 click(doc.querySelector('[data-square="d2"]'));
 click(doc.querySelector('[data-square="d4"]'));
@@ -218,7 +221,7 @@ check('Más › Tus datos: exportar/importar', doc.body.textContent.includes('Ex
   !!doc.querySelector('#import-file'));
 click(doc.querySelector('[data-action="mas-back"]'));
 click(doc.querySelector('[data-action="mas-open"][data-section="acerca"]'));
-check('Más › Acerca de con versión', doc.body.textContent.includes('v1.7'));
+check('Más › Acerca de con versión', doc.body.textContent.includes('v1.7.1'));
 click(doc.querySelector('[data-action="mas-back"]'));
 click(doc.querySelector('[data-action="mas-open"][data-section="estadisticas"]'));
 check('Más › Estadísticas en su pantalla', doc.body.textContent.includes('precisión cursos') &&
@@ -283,6 +286,9 @@ check('Test general: empieza directo en el tablero, sin pantalla ni Continuar, a
 check('Test general: línea visible, contadores y tablero',
   !!doc.querySelector('.lesson-title') && doc.body.textContent.includes('POR HACER') &&
   doc.body.textContent.includes('Test general'));
+check('Test: frase justo bajo el tablero, contadores después (v1.7.1)',
+  (() => { const f=doc.querySelector('.phrasezone'), c=doc.querySelector('.counters');
+    return f && c && (f.compareDocumentPosition(c) & 4); })());
 click(doc.querySelector('[data-action="mixed-hint"]'));
 check('Test general: pista cuenta como DUDA y muestra flecha sin salir del ejercicio',
   !!doc.querySelector('.arrows') && doc.body.textContent.includes('DUDA') && !!doc.querySelector('#board .board'));
@@ -384,6 +390,9 @@ check('Libre: tablero directo, sin pantalla intermedia, apertura y color visible
     return `Apertura Italiana · ${line.title}`;
   };
   await playFreeLine();
+  check('Quiz: frase y opciones justo bajo el tablero, contadores al final (v1.7.1)',
+    (() => { const f=doc.querySelector('.phrasezone'), o=doc.querySelector('.quiz-options'), c=doc.querySelector('.counters-slot');
+      return f && o && c && (f.compareDocumentPosition(o) & 4) && (o.compareDocumentPosition(c) & 4); })());
   check('Libre: al final de la línea, quiz de nombre con 4 opciones y tablero final',
     doc.querySelectorAll('[data-action="namequiz-answer"]').length === 4 &&
     doc.body.textContent.includes('¿Cómo se llama?') && !!doc.querySelector('#board .board') &&
@@ -440,6 +449,10 @@ check('Libre: tablero directo, sin pantalla intermedia, apertura y color visible
   check('Textos: sin scroll interno ni recorte de título/frase (v1.6)',
     v16.includes('.phrasezone{height:auto') && v16.includes('overflow:visible') &&
     v16.includes('.lesson-title{height:auto') && !v16.includes('overflow-y:auto'));
+  const v171 = css.slice(css.indexOf('v1.7.1'));
+  check('Textos pegados al tablero: sin zona reservada ni márgenes grandes (v1.7.1)',
+    v171.includes('.phrasezone{min-height:0') && v171.includes('.lesson-phrase{margin:6px') &&
+    v171.includes('.feedback,.deviation,.book{margin:6px'));
   check('Textos: tablero dimensionado por alto (libro/investigar/quiz)',
     v16.includes('.book-lesson .boardwrap.lesson-board') &&
     v16.includes('.quiz-ask .boardwrap.lesson-board') && v16.includes('100dvh'));

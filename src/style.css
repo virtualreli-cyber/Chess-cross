@@ -462,3 +462,27 @@ details summary{line-height:1.4}
   .phrasezone{min-height:3em}
   .lesson-eval{height:30px;font-size:.9rem}
 }
+
+/* v1.7.1: textos justo debajo del tablero, sin huecos ni zonas
+   reservadas entre tablero y frase/feedback. Los contadores van
+   después del texto; el tablero no se mueve al aparecer feedback
+   (todo lo que cambia está debajo de él) y la barra sigue fija. */
+.boardwrap{margin-top:6px;margin-bottom:6px}
+.boardwrap.lesson-board{margin:6px auto 0}
+.phrasezone{min-height:0;padding:0 4px}
+.lesson-phrase{margin:6px 4px 4px}
+.feedback,.deviation,.book{margin:6px 0 8px}
+.bookmove{margin:.1em 0 .3em}
+.explore-note{margin:6px 4px}
+.counters-slot{margin:6px 4px 0}
+.counters{margin:6px 4px 0;padding:8px}
+.counters-slot .counters{margin:0}
+.quiz-options{margin:6px 4px 0}
+.turn{margin:6px 0 2px;min-height:1.4em}
+.intro{margin:8px 0}
+.analysiswrap{margin:6px auto}
+#engine-lines{margin-top:6px;padding:14px 16px}
+.linesummary{margin:8px 0}
+p.small.center{margin:4px 0 8px}
+.quiz-lesson .phrasezone{min-height:0}
+@media (max-height:700px){.phrasezone{min-height:0}}
