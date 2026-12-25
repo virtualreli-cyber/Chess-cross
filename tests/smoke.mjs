@@ -233,7 +233,7 @@ check('Más › Tus datos: exportar/importar', doc.body.textContent.includes('Ex
   !!doc.querySelector('#import-file'));
 click(doc.querySelector('[data-action="mas-back"]'));
 click(doc.querySelector('[data-action="mas-open"][data-section="acerca"]'));
-check('Más › Acerca de con versión', doc.body.textContent.includes('v1.7.1'));
+check('Más › Acerca de con versión', doc.body.textContent.includes('v1.8.1'));
 click(doc.querySelector('[data-action="mas-back"]'));
 click(doc.querySelector('[data-action="mas-open"][data-section="estadisticas"]'));
 check('Más › Estadísticas en su pantalla', doc.body.textContent.includes('precisión cursos') &&
@@ -470,30 +470,93 @@ check('Libre: tablero directo, sin pantalla intermedia, apertura y color visible
     v16.includes('.quiz-ask .boardwrap.lesson-board') && v16.includes('100dvh'));
 }
 {
-  // Repaso SRS: el tablero NO se gira al responder y Continuar va fijo abajo.
+  // Sesión 5/10/20: UNA apertura. Empieza aprendiendo/siguiendo una línea
+  // de Mis aperturas, nunca con puzzles fallados ni posiciones sueltas;
+  // después, repasos solo de esa apertura. Repaso sin giro + Continuar fijo.
   const dom2 = new JSDOM('<!doctype html><body><div id="app"></div></body>', {
     url: 'http://localhost/chess-cross/', runScripts: 'dangerously', pretendToBeVisual: true });
   const w2 = dom2.window;
   const fenB = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2'; // mueven negras, esperado ...d6
+  const rec = (key, label, lapses=2) => ({ key, fen: fenB, expected: 'd6', label, ease: 2.5, interval: 0, due: Date.now() - 1000, reps: 0, lapses, lastError: 'e6' });
   w2.localStorage.setItem('chess-cross-progress-v1', JSON.stringify({
-    version: 1, days: [], lichessUser: '', lineState: {}, myOpenings: [],
+    version: 1, days: [], lichessUser: '', myOpenings: ['caro-kann'],
+    lineState: { 'ck-advance': { stage: 'guiada', guidedDone: 1, practiceRuns: 0, cleanRuns: 0 }, 'ck-classical': { stage: 'dominada', guidedDone: 1, practiceRuns: 2, cleanRuns: 2 } },
     stats: { correct: 0, wrong: 0, puzzlesSolved: 0, puzzlesTried: 0, puzzleRating: 1500, endgamesDone: [], linesDone: [] },
-    srs: { 'x:y:0': { key: 'x:y:0', fen: fenB, expected: 'd6', label: 'Prueba repaso', ease: 2.5, interval: 0, due: Date.now() - 1000, reps: 0, lapses: 2, lastError: 'e6' } } }));
+    srs: {
+      'puzzle:p01': rec('puzzle:p01', 'Puzzle mate', 5),
+      'italiana:it-main:0': rec('italiana:it-main:0', 'Italiana repaso ajeno'),
+      'caro-kann:ck-classical:1': rec('caro-kann:ck-classical:1', 'Caro-Kann repaso propio'),
+    } }));
   w2.eval(bundle);
   const d2 = w2.document;
   const click2 = (el) => el.dispatchEvent(new w2.MouseEvent('click', { bubbles: true }));
+  check('Hoy: test general aparte de la sesión', d2.body.textContent.includes('aparte de la sesión'));
   click2(d2.querySelector('[data-action="session"][data-min="5"]'));
-  await sleep(200);
+  await sleep(800);
+  check('Sesión: empieza siguiendo línea de su apertura, sin puzzle ni repaso suelto',
+    d2.body.textContent.includes('Caro-Kann') && d2.body.textContent.includes('Variación del Avance') &&
+    !d2.body.textContent.includes('Puzzle mate') && !d2.body.textContent.includes('Repaso espaciado'));
+  // Juega la línea entera (negras) para llegar al repaso de la sesión.
+  const ckAdv = DATA.courses[1].sections.flatMap(x=>x.lines).find(l=>l.id==='ck-advance');
+  const g2 = new Chess(); const userMoves2 = [];
+  ckAdv.moves.forEach((san,i)=>{ const mv=g2.move(san); if(i%2===1) userMoves2.push([mv.from,mv.to]); });
+  for (const [from,to] of userMoves2) {
+    click2(d2.querySelector(`[data-square="${from}"]`));
+    click2(d2.querySelector(`[data-square="${to}"]`));
+    await sleep(700);
+  }
+  await sleep(800);
+  check('Sesión: tras la línea, Siguiente ejercicio (repaso de la misma apertura)',
+    !!d2.querySelector('[data-action="next-in-queue"]'));
+  click2(d2.querySelector('[data-action="next-in-queue"]'));
+  await sleep(300);
   const orient0 = d2.querySelector('#board .board')?.dataset.orientation;
-  check('Repaso: tablero orientado a negras y Continuar fijo (deshabilitado)',
-    orient0 === 'b' && !!d2.querySelector('.actionbar [data-action="review-next"], .actionbar .btn[disabled]'));
+  check('Sesión: repaso solo de esa apertura (ni puzzle ni Italiana), orientado a negras',
+    d2.body.textContent.includes('Caro-Kann repaso propio') &&
+    !d2.body.textContent.includes('Puzzle mate') && !d2.body.textContent.includes('Italiana repaso') &&
+    orient0 === 'b' && !!d2.querySelector('.actionbar .btn[disabled]'));
   click2(d2.querySelector('[data-square="d7"]')); click2(d2.querySelector('[data-square="d6"]'));
-  await sleep(200);
+  await sleep(300);
   const orient1 = d2.querySelector('#board .board')?.dataset.orientation;
   check('Repaso: tras acertar el tablero NO se gira y Continuar está en la barra flotante',
     orient1 === 'b' && d2.body.textContent.includes('Correcta') &&
     d2.querySelector('.actionbar [data-action="review-next"]')?.textContent.includes('Continuar') &&
     !d2.querySelector('nav.bottom'));
+}
+{
+  // Puzzles: el fallado reaparece con prioridad dentro de Puzzles y al
+  // fallar dice el primer movimiento correcto + solución completa.
+  const dom3 = new JSDOM('<!doctype html><body><div id="app"></div></body>', {
+    url: 'http://localhost/chess-cross/', runScripts: 'dangerously', pretendToBeVisual: true });
+  const w3 = dom3.window;
+  w3.localStorage.setItem('chess-cross-progress-v1', JSON.stringify({
+    version: 1, days: [], lichessUser: '', lineState: {}, myOpenings: [],
+    stats: { correct: 0, wrong: 0, puzzlesSolved: 0, puzzlesTried: 0, puzzleRating: 1500, endgamesDone: [], linesDone: [] },
+    srs: {
+      'puzzle:p09': { key: 'puzzle:p09', fen: 'r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1', expected: 'Nc7+', label: 'Puzzle horquilla', ease: 2.0, interval: 0, due: Date.now() - 1000, reps: 0, lapses: 3 },
+      'puzzle:p19': { key: 'puzzle:p19', fen: '4k3/8/8/1N6/2q5/8/8/4K3 w - - 0 1', expected: 'Nd6+', label: 'Puzzle horquilla', ease: 2.6, interval: 30, due: Date.now() + 30*86400000, reps: 3, lapses: 0 },
+    } }));
+  w3.eval(bundle);
+  const d3 = w3.document;
+  const click3 = (el) => el.dispatchEvent(new w3.MouseEvent('click', { bubbles: true }));
+  click3(d3.querySelector('[data-tab="puzzles"]'));
+  await sleep(400);
+  click3(d3.querySelector('[data-action="ptheme"][data-v="horquilla"]'));
+  click3(d3.querySelector('[data-action="puzzle-random"]'));
+  await sleep(400);
+  check('Puzzles: el fallado vencido reaparece con prioridad en su tema',
+    d3.body.textContent.includes('Horquilla real'));
+  click3(d3.querySelector('[data-square="b5"]')); click3(d3.querySelector('[data-square="a3"]'));
+  await sleep(300);
+  check('Puzzle fallado: dice el primer movimiento correcto y ofrece solución completa',
+    d3.body.textContent.includes('El primer movimiento correcto era') &&
+    d3.body.textContent.includes('Nc7+') &&
+    !!d3.querySelector('.actionbar [data-action="puzzle-full-solution"]') &&
+    !!d3.querySelector('.actionbar [data-action="puzzle-random"]'));
+  click3(d3.querySelector('[data-action="puzzle-full-solution"]'));
+  check('Puzzle fallado: solución completa visible bajo el tablero',
+    d3.body.textContent.includes('Solución completa') && d3.body.textContent.includes('Nxa8') &&
+    !!d3.querySelector('#board .board'));
 }
 console.log(fails ? `${fails} fallos` : '✓ Smoke test completo OK');
 process.exit(fails ? 1 : 0);

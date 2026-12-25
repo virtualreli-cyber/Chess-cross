@@ -6,7 +6,7 @@ import extra from './openings-extra.json';
 import repertoire from './repertoire.json';
 import { boardHTML, fenAfter, squareXY } from './board';
 import { engine, ENGINE_INFO } from './engine';
-import { progress, save, streak, dueReviews, srsAnswer, exportProgress, importProgress, markToday, lineState, setLineStage, toggleMyOpening, saveResume, clearResume } from './store';
+import { progress, save, streak, openingDueReviews, openingSrsCount, srsAnswer, exportProgress, importProgress, markToday, lineState, setLineStage, toggleMyOpening, saveResume, clearResume } from './store';
 import { fetchAllLichessGames, analyzeGames, saveAnalysis, loadAnalysis, clearAllAsync, openingPositions, LichessAnalysis, LICHESS_SPEEDS, SPEED_LABEL, LichessSpeed } from './lichess';
 import { explainMove } from './explain';
 import { candidatesFor, allowedMoves, pickReply, hasUserMove, quizOptions, lineLabel } from './namequiz';
@@ -239,18 +239,18 @@ function doResume() {
 
 /* ---------- HOY ---------- */
 function viewHoy() {
-  const due = dueReviews();
+  const due = openingDueReviews(); // solo aperturas: los puzzles van aparte
   const acc = progress.stats.correct + progress.stats.wrong
     ? Math.round(100 * progress.stats.correct / (progress.stats.correct + progress.stats.wrong)) : null;
   render(`${header('Chess Cross', 'De 1700 a 2000, entendiendo el porqué')}
   <section class="hero">
     <h2>Entrenamiento de hoy</h2>
-    <p>${due.length ? `Tienes <b>${due.length}</b> posiciones por repasar, empezando por las que más fallas.` : 'Sin repasos pendientes. Toca aprender línea nueva.'}</p>
+    <p>${due.length ? `Tienes <b>${due.length}</b> posiciones de aperturas por repasar, empezando por las que más fallas.` : 'Sin repasos pendientes. Toca aprender línea nueva.'}</p>
     <div class="row">
       ${[5, 10, 20].map(m => `<button class="btn primary" data-action="session" data-min="${m}">Sesión ${m} min</button>`).join('')}
     </div>
-    <p class="small">La sesión guía, pero no limita: después entrena lo que quieras, sin tope diario.</p>
-    <div class="row"><button class="btn" data-action="mixed-test">🎲 Test general de posiciones mezcladas</button></div>
+    <p class="small">Sesión de aperturas: aprender o seguir una línea de tus aperturas, con repasos solo de esa apertura. Puzzles y finales van aparte.</p>
+    <div class="row"><button class="btn" data-action="mixed-test">🎲 Test general mezclado (aparte de la sesión)</button></div>
     <div class="row"><button class="btn" data-action="namequiz-free">❓ ¿Qué apertura es?</button>
     <button class="btn" data-action="namequiz-reverse">🎯 Juégala por su nombre</button></div>
     <div class="hero-progress"><span>Tu camino de aperturas</span><b>${overallPct()}%</b></div>
@@ -270,7 +270,7 @@ function viewHoy() {
     <div class="card stat"><b>${streak()}</b><span>días de racha</span></div>
     <div class="card stat"><b>${acc === null ? '—' : acc + '%'}</b><span>precisión en cursos</span></div>
     <div class="card stat"><b>${progress.stats.puzzleRating}</b><span>rating de puzzles</span></div>
-    <div class="card stat"><b>${Object.keys(progress.srs).length}</b><span>posiciones en repaso</span></div>
+    <div class="card stat"><b>${openingSrsCount()}</b><span>posiciones de aperturas en repaso</span></div>
   </section>
   <h3 class="sec">Entrenamiento libre, ilimitado</h3>
   <div class="list">
@@ -897,7 +897,7 @@ function finishLine() {
   const board = `<div class="boardwrap" id="board">${boardHTML(T.game.fen(), { orientation: T.course.color, lastMove: T.last })}</div>
     <p class="small center">Posición final</p>`;
   if (next) {
-    (window as any).__next = next;
+    (window as any).__next = next; (window as any).__queue = T.queue;
     render(`${header('Sesión', '')}<div class="card center celebrate"><div class="stars">${mistakes===0?"★★★":mistakes<=2?"★★☆":"★☆☆"}</div><h2>¡Buen trabajo!</h2>
       <p>${esc(title)}${mistakes ? ` · con ${mistakes} error(es): esas posiciones ya están en tu repaso espaciado.` : ' · sin errores.'}</p>${counters}</div>
       ${board}${summary}${ceremony}
@@ -954,11 +954,12 @@ function reviewMove(from: string, to: string) {
 
 /* ---------- TEST GENERAL: posiciones mezcladas de distintas líneas ---------- */
 let X: any = null;
-function mixedPositions(courseId?: string) {
+function mixedPositions(courseId?: string, limit = 50, learnedOnly = false) {
   const pool: any[] = [];
   for (const course of D.courses) {
     if (courseId && course.id !== courseId) continue;
     for (const line of courseLines(course)) {
+      if (learnedOnly && lineState(line.id).stage === 'nueva') continue;
       for (let ply = 0; ply < line.moves.length; ply++) {
         if (!isUserPly(ply, course.color)) continue;
         const rec = progress.srs[`${course.id}:${line.id}:${ply}`];
@@ -969,14 +970,14 @@ function mixedPositions(courseId?: string) {
   // Salteadas y no secuenciales: baraja ponderada por fallos/vencimiento.
   for (const item of pool) item.k = Math.random() ** (1 / item.weight);
   pool.sort((a, b) => b.k - a.k);
-  return pool.slice(0, 50);
+  return pool.slice(0, limit);
 }
-function startMixedTest(courseId?: string) {
-  const items = mixedPositions(courseId);
+function startMixedTest(courseId?: string, limit = 50, learnedOnly = false) {
+  const items = mixedPositions(courseId, limit, learnedOnly);
   if (!items.length) return;
   X = { items, index: 0, counters: { error: 0, duda: 0, correcto: 0 }, selected: null,
         feedback: '', arrow: null, last: null, marks: {}, banner: '', busy: false,
-        courseId: courseId ?? null, started: Date.now() };
+        courseId: courseId ?? null, limit, learnedOnly, started: Date.now() };
   view = { name: 'mixed' }; tab = 'aperturas';
   setupMixed();
 }
@@ -1065,7 +1066,7 @@ function finishMixed() {
     <div class="counters"><span><b>0</b>POR HACER</span><span class="bad"><b>${c.error}</b>ERROR</span>
     <span class="warn"><b>${c.duda}</b>DUDA</span><span class="ok"><b>${c.correcto}</b>CORRECTO</span></div></div>
   ${board}
-  <div class="row center"><button class="btn primary" data-action="mixed-test" ${X.courseId ? `data-course="${X.courseId}"` : ''}>🎲 Otro test</button>
+  <div class="row center"><button class="btn primary" data-action="mixed-again">🎲 Otro test</button>
   ${fen ? `<button class="btn" data-action="analysis-current" data-fen="${fen}">🔎 Analizar posición</button>` : ''}
   <button class="btn" data-action="tab" data-tab="hoy">Terminar</button></div>`);
 }
@@ -1408,22 +1409,45 @@ function viewPuzzles() {
     if (th) th.innerHTML = chips(pool);
   });
 }
+let lastPuzzleId = '';
+/* SRS de puzzles, dentro de Puzzles: los fallados reaparecen con mucha
+   más frecuencia (vencidos primero, más peso cuantos más fallos), los
+   nuevos salen con normalidad cerca de su rating y los ya dominados
+   casi no se repiten. Nunca se mezcla con la sesión de aperturas. */
+function pickPuzzle(cands: any[], failedOnly: boolean) {
+  const now = Date.now();
+  const rec = (p: any) => progress.srs['puzzle:' + p.id];
+  let list = cands.filter((p: any) => p.id !== lastPuzzleId);
+  if (!list.length) list = cands;
+  if (failedOnly) {
+    const f = list.filter((p: any) => (rec(p)?.lapses ?? 0) > 0);
+    if (f.length) list = f;
+  }
+  const weight = (p: any) => {
+    const r = rec(p);
+    const near = Math.abs(p.rating - progress.stats.puzzleRating) <= 350 ? 2 : 1;
+    if (!r) return 10 * near;                                   // nuevo
+    if (r.lapses > 0 && r.due <= now) return 120 + r.lapses * 30; // fallado y vencido: primero
+    if (r.lapses > 0) return 30;                                // fallado, aún no vencido
+    if (r.due <= now) return 15;                                // resuelto, toca repaso
+    return 1;                                                   // dominado: casi nunca
+  };
+  let total = 0; const ws = list.map((p: any) => { const w = weight(p); total += w; return w; });
+  let x = Math.random() * total;
+  for (let i = 0; i < list.length; i++) { x -= ws[i]; if (x <= 0) return list[i]; }
+  return list[list.length - 1];
+}
 async function startRandomPuzzle(failedOnly=false) {
   const pool = await loadPuzzleBank();
-  let cands = pool.filter((p:any)=>puzzleTheme==='all'||p.theme===puzzleTheme);
-  if (failedOnly) {
-    const ids = new Set(Object.values(progress.srs).filter((r:any)=>r.key.startsWith('puzzle:')).map((r:any)=>r.key.slice(7)));
-    const f = cands.filter((p:any)=>ids.has(p.id)); if (f.length) cands=f;
-  }
-  const near = cands.filter((p:any)=>Math.abs(p.rating-progress.stats.puzzleRating)<=350);
-  const list = near.length?near:cands;
-  const p = list[Math.floor(Math.random()*list.length)];
+  const cands = pool.filter((p:any)=>puzzleTheme==='all'||p.theme===puzzleTheme);
+  const p = pickPuzzle(cands.length ? cands : pool, failedOnly);
   if (p) startPuzzle(p.id);
 }
 function startPuzzle(id: string) {
   const p = hydratePuzzle(puzzlePool().find((x: any) => x.id === id) ?? D.puzzles.find((x:any)=>x.id===id));
   if (!p) { loadPuzzleBank().then(()=>startPuzzle(id)); return; }
-  P = { p, game: new Chess(p.fen), step: 0, selected: null, feedback: '', arrow: null, tried: false, last: null };
+  lastPuzzleId = p.id;
+  P = { p, game: new Chess(p.fen), step: 0, selected: null, feedback: '', arrow: null, tried: false, last: null, failed: false, showSolution: false };
   view = { name: 'puzzle' }; renderPuzzle();
 }
 function renderPuzzle() {
@@ -1436,7 +1460,7 @@ function renderPuzzle() {
   ${P.feedback ? `<div class="phrasezone"><div class="feedback">${P.feedback}</div></div>`
     : `<p class="turn">Juegan ${color === 'w' ? 'blancas' : 'negras'}: encuentra la mejor jugada</p>`}
   <div class="actionbar">${P.feedback
-    ? `<button class="btn primary" data-action="puzzle-random">🎲 Siguiente puzzle</button><button class="btn" data-action="analysis-current" data-fen="${P.game.fen()}">🔎 Analizar posición</button>`
+    ? `<button class="btn primary" data-action="puzzle-random">🎲 Siguiente puzzle</button>${P.failed && !P.showSolution ? '<button class="btn" data-action="puzzle-full-solution">Ver solución completa</button>' : ''}<button class="btn" data-action="analysis-current" data-fen="${P.game.fen()}">🔎 Analizar posición</button>`
     : `<button class="btn" data-action="puzzle-hint">💡 Pista</button><button class="btn" data-action="puzzle-solution">Ver solución</button>`}</div>`, 'keep', true);
   if (!P.feedback) persistResume(); else clearResume();
 }
@@ -1459,8 +1483,13 @@ function puzzleMove(from: string, to: string) {
       setTimeout(() => { if (!P) return; const rm = P.game.move(reply); P.last = { from: rm.from, to: rm.to }; queueAnim(rm); P.step++; renderPuzzle(); }, 600);
     }
   } else {
-    progress.stats.puzzleRating = Math.max(400, progress.stats.puzzleRating - 8); srsAnswer('puzzle:'+P.p.id, P.p.fen, expected, 'Puzzle '+P.p.theme, false, mv.san); save();
-    P.feedback = `<p>❌ ${esc(mv.san)} no es. La jugada era <b>${esc(expected)}</b>.</p><p>🧠 <b>Idea:</b> ${esc(P.p.idea)}</p>`;
+    progress.stats.puzzleRating = Math.max(400, progress.stats.puzzleRating - 8); srsAnswer('puzzle:'+P.p.id, P.p.fen, P.p.solution[0], 'Puzzle '+P.p.theme, false, mv.san); save();
+    P.failed = true;
+    // Al fallar: el movimiento correcto, claro bajo el tablero. Si la
+    // solución tiene varios, el primero; la completa, con su botón.
+    P.feedback = P.step === 0
+      ? `<p>❌ ${esc(mv.san)} no es. El primer movimiento correcto era <b>${esc(P.p.solution[0])}</b>.</p><p>🧠 <b>Idea:</b> ${esc(P.p.idea)}</p>`
+      : `<p>❌ ${esc(mv.san)} no es. La jugada correcta aquí era <b>${esc(expected)}</b> (la solución empezaba con <b>${esc(P.p.solution[0])}</b>).</p><p>🧠 <b>Idea:</b> ${esc(P.p.idea)}</p>`;
     const exp = new Chess(P.game.fen()).move(expected);
     P.arrow = { from: exp.from, to: exp.to };
   }
@@ -1732,7 +1761,7 @@ function viewMas(section = '') {
   view = { name: section ? 'mas' : 'tab' }; tab = 'mas';
   const s = progress.stats;
   const acc = s.correct + s.wrong ? Math.round(100 * s.correct / (s.correct + s.wrong)) : null;
-  const worst = Object.values(progress.srs).sort((a: any, b: any) => b.lapses - a.lapses).slice(0, 8);
+  const worst = Object.values(progress.srs).filter((r: any) => !r.key.startsWith('puzzle:')).sort((a: any, b: any) => b.lapses - a.lapses).slice(0, 8);
   const back = `<button class="btn ghost" data-action="mas-back">← Más</button>`;
   if (!section) {
     const entries: [string, string, string][] = [
@@ -1784,29 +1813,65 @@ function viewMas(section = '') {
   } else {
     render(`${header('Acerca de', '')}${back}
     <div class="card small">
-      <p><b>Chess Cross</b> v1.7.1 · PWA instalable y offline.</p>
+      <p><b>Chess Cross</b> v1.8.1 · PWA instalable y offline.</p>
       <p>Motor: ${ENGINE_INFO}. Stockfish es software libre GPL-3.0; el texto de la licencia va en <span class="mono">engine/GPL-3.0.txt</span> y el código fuente está en github.com/nmrugg/stockfish.js y github.com/official-stockfish/Stockfish.</p>
       <p>Reglas: chess.js (BSD-2-Clause). Piezas: conjunto cburnett de Colin M.L. Burnett (SVG de Lichess), usado bajo licencia BSD. Tablero, cursos y explicaciones: propios. Sin marca ni contenidos de Lotus Chess.</p>
     </div>`);
   }
 }
 
-/* ---------- SESIÓN GUIADA ---------- */
+/* ---------- SESIÓN GUIADA ----------
+   Una sesión es de UNA apertura: aprender una línea nueva o seguir donde
+   iba en sus aperturas/repertorio primero; después, repasos solo de
+   posiciones ya aprendidas de esa apertura; y en sesiones largas, test
+   mezclado solo dentro de esa apertura. Nada de posiciones sueltas que
+   no conoce, nada de puzzles (van aparte, en Puzzles) ni de finales.
+   El test general mezclado de Hoy es una opción aparte, no la sesión. */
+function sessionFocusCourseIds(): string[] {
+  const ids: string[] = [];
+  const add = (id?: string) => { if (id && courseById(id) && !ids.includes(id)) ids.push(id); };
+  for (const id of progress.myOpenings) add(D.catalog.find((c: any) => c.id === id)?.course ?? id);
+  const rep = repertoire as any;
+  for (const x of [...(rep.improve ?? []), ...(rep.keep ?? []), ...(rep.new ?? [])]) add(x.courseId);
+  for (const c of D.courses) if (courseLines(c).some((l: any) => lineState(l.id).stage !== 'nueva')) add(c.id);
+  for (const c of D.courses) add(c.id);
+  return ids;
+}
 function startSession(minutes: number) {
-  const due = dueReviews();
-  const queue: any[] = due.slice(0, minutes === 5 ? 6 : minutes === 10 ? 12 : 24)
-    .map(rec => ({ type: 'review', rec }));
-  // Añade una línea nueva (o la menos completada) de cada curso.
-  for (const course of D.courses) {
-    const lines = course.sections.flatMap((s: any) => s.lines);
-    const next = lines.find((l: any) => !progress.stats.linesDone.includes(l.id)) ?? lines[0];
-    queue.push({ type: 'line', courseId: course.id, lineId: next.id });
+  const focus = sessionFocusCourseIds();
+  // Línea a aprender/continuar: primero una empezada (guiada/práctica) de
+  // sus aperturas; si no, la primera línea nueva en orden de repertorio.
+  let pick: { course: any; line: any } | null = null;
+  for (const pass of ['continue', 'new'] as const) {
+    for (const id of focus) {
+      const course = courseById(id);
+      const line = courseLines(course).find((l: any) => pass === 'continue'
+        ? ['guiada', 'practica'].includes(lineState(l.id).stage)
+        : lineState(l.id).stage === 'nueva');
+      if (line) { pick = { course, line }; break; }
+    }
+    if (pick) break;
   }
+  if (!pick) { const course = courseById(focus[0]); pick = { course, line: courseLines(course)[0] }; }
+  const { course, line } = pick;
+  const queue: any[] = [{ type: 'line', courseId: course.id, lineId: line.id }];
+  // Repasos vencidos solo de esa apertura y de líneas ya aprendidas.
+  const learned = new Set(courseLines(course).filter((l: any) => lineState(l.id).stage !== 'nueva').map((l: any) => l.id));
+  const due = openingDueReviews().filter(r => {
+    const [cid, lid] = r.key.split(':');
+    return cid === course.id && learned.has(lid);
+  });
+  queue.push(...due.slice(0, minutes === 5 ? 4 : minutes === 10 ? 8 : 14)
+    .map(rec => ({ type: 'review', rec })));
+  // Test mezclado solo dentro de esta apertura, con líneas aprendidas.
+  if (minutes >= 10 && learned.size >= 1)
+    queue.push({ type: 'mixed', courseId: course.id, limit: minutes === 10 ? 10 : 20 });
   runQueueItem(queue.shift(), queue, minutes);
 }
 function runQueueItem(item: any, queue: any[], minutes?: number) {
   if (!item) { view = { name: 'tab' }; tab = 'hoy'; viewHoy(); return; }
   if (item.type === 'review') startReview(item.rec, queue);
+  else if (item.type === 'mixed') startMixedTest(item.courseId, item.limit ?? 10, true);
   else startLine(item.courseId, item.lineId, queue, minutes);
 }
 
@@ -1859,6 +1924,7 @@ app.addEventListener('click', async (e) => {
   else if (a === 'explore-back') { const back = Z?.back; Z = null; if (back === 'train' && T) { view = { name: 'train' }; renderTrain(); } else { view = { name: 'tab' }; tab = 'aperturas'; viewAperturas(); } }
   else if (a === 'session') startSession(+el.dataset.min!);
   else if (a === 'mixed-test') { confirmExit = false; startMixedTest(el.dataset.course); }
+  else if (a === 'mixed-again' && X) { confirmExit = false; startMixedTest(X.courseId ?? undefined, X.limit ?? 50, !!X.learnedOnly); }
   else if (a === 'namequiz-free') startNameQuiz('free', el.dataset.course);
   else if (a === 'namequiz-reverse') startNameQuiz('reverse', el.dataset.course);
   else if (a === 'namequiz-answer') quizAnswer(+el.dataset.i!);
@@ -1898,7 +1964,7 @@ app.addEventListener('click', async (e) => {
     T.feedback = `<p>${esc(briefText(T.line.id, T.ply) || note || T.line.goal)}</p>`;
     renderTrain();
   }
-  else if (a === 'next-in-queue') { const n = (window as any).__next; runQueueItem(n, []); }
+  else if (a === 'next-in-queue') { const n = (window as any).__next; runQueueItem(n, (window as any).__queue ?? []); }
   else if (a === 'review-next' && R) { const q = R.queue; R = null; runQueueItem(q.shift(), q); }
   else if (a === 'ptheme') { puzzleTheme = el.dataset.v!; viewPuzzles(); }
   else if (a === 'puzzle') startPuzzle(el.dataset.id!);
@@ -1909,7 +1975,14 @@ app.addEventListener('click', async (e) => {
     P.arrow = { from: exp.from, to: exp.to }; renderPuzzle();
   }
   else if (a === 'puzzle-solution' && P) {
+    if (!P.tried) { P.tried = true; progress.stats.puzzlesTried++; }
+    P.failed = true; P.showSolution = true;
+    srsAnswer('puzzle:'+P.p.id, P.p.fen, P.p.solution[0], 'Puzzle '+P.p.theme, false); save();
     P.feedback = `<p>Solución: <b>${P.p.solution.join(' ')}</b></p><p>🧠 ${esc(P.p.idea)}</p>`; renderPuzzle();
+  }
+  else if (a === 'puzzle-full-solution' && P) {
+    P.showSolution = true;
+    P.feedback = `<p>Solución completa: <b>${P.p.solution.join(' ')}</b></p><p>🧠 ${esc(P.p.idea)}</p>`; renderPuzzle();
   }
   else if (a === 'endgame') startEndgame(el.dataset.id!);
   else if (a === 'endgame-hint' && E) {

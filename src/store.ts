@@ -54,12 +54,23 @@ export function srsAnswer(key: string, fen: string, expected: string, label: str
   }
   r.due = now + (ok ? r.interval * 86400000 : 10 * 60000); // fallo: vuelve en 10 min
   progress.srs[key] = r;
-  if (ok) progress.stats.correct++; else progress.stats.wrong++;
+  // Separación estricta: la precisión de cursos es solo de aperturas;
+  // los puzzles llevan su propio rating y su propio SRS.
+  if (!key.startsWith('puzzle:')) { if (ok) progress.stats.correct++; else progress.stats.wrong++; }
   markToday(); save();
 }
 export function dueReviews(): SrsRecord[] {
   const now = Date.now();
   return Object.values(progress.srs).filter(r => r.due <= now).sort((a, b) => b.lapses - a.lapses || a.due - b.due);
+}
+/* Aperturas por un lado, puzzles por otro, finales por otro: la sesión
+   guiada y los repasos de Hoy son SOLO de aperturas. Los puzzles fallados
+   reaparecen dentro de Puzzles, nunca mezclados con la teoría. */
+export function openingDueReviews(): SrsRecord[] {
+  return dueReviews().filter(r => !r.key.startsWith('puzzle:'));
+}
+export function openingSrsCount(): number {
+  return Object.values(progress.srs).filter(r => !r.key.startsWith('puzzle:')).length;
 }
 export function exportProgress(): string { return JSON.stringify(progress, null, 2); }
 export function importProgress(json: string): boolean {
